@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T08:23:34.407Z",
+  "updatedAt": "2026-12-15T08:26:55.295Z",
   "updatedBy": "SC",
   "partners": [
     "SC",
@@ -67,6 +67,18 @@
     }
   ],
   "transactions": [
+    {
+      "id": "tx_1797323206482_7ddh",
+      "date": "2026-12-15",
+      "type": "expense",
+      "category": "Miscellaneous / Contingency",
+      "description": "testing",
+      "amount": 520,
+      "partner": "SC",
+      "paymentMethod": "DuitNow / Bank Transfer",
+      "notes": "TEST0001",
+      "isSample": false
+    },
     {
       "id": "tx_s1",
       "date": "2026-12-01",
