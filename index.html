@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RELOVED $$$ — Consignment Platform Income & Expense Tracker (RM)</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        '2xs': '0 1px 2px 0 rgba(27, 67, 50, 0.04)',
+                    },
+                    colors: {
+                        forest: {
+                            800: '#2D6A4F',
+                            900: '#1B4332',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-[#FAFAF9] text-stone-800 font-sans antialiased selection:bg-[#2D6A4F]/15 selection:text-[#1B4332] min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- Custom Confirmation Modal (Replaces native confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="p-2 bg-amber-50 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="font-semibold text-slate-900 text-lg">Confirm Action</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed whitespace-pre-line"></p>
+            <div class="flex justify-end gap-2.5">
+                <button id="confirm-cancel" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirm-ok" type="button" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-2xs transition-colors cursor-pointer">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide-over GitHub Sync Settings Drawer -->
+    <div id="github-drawer-backdrop" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-xs transition-opacity"></div>
+    <aside id="github-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-lg bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- Drawer Header -->
+        <div class="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#1B4332] text-white flex items-center justify-center">
+                    <i data-lucide="github" class="w-5 h-5 text-emerald-300"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-semibold text-stone-900">GitHub Repository Sync</h2>
+                    <p class="text-xs text-stone-500">Push & pull JSON database across devices & co-founders</p>
+                </div>
+            </div>
+            <button id="close-github-drawer" type="button" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            <!-- Sync Status Banner -->
+            <div id="gh-status-banner" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1">
+                <div class="flex items-center justify-between font-medium text-slate-800">
+                    <span class="flex items-center gap-1.5">
+                        <span id="gh-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span id="gh-status-text">Not connected to GitHub</span>
+                    </span>
+                    <span id="gh-last-sync-badge" class="font-mono text-[11px] text-slate-500">Never synced</span>
+                </div>
+                <p id="gh-last-updater" class="text-[11px] text-slate-500">Configure repository details below to sync with your partner.</p>
+            </div>
+
+            <!-- Action Buttons Inside Drawer -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="drawer-pull-btn" type="button" class="py-2.5 px-3.5 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 text-sm font-medium rounded-xl shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="download-cloud" class="w-4 h-4 text-[#2D6A4F]"></i>
+                    Pull Latest
+                </button>
+                <button id="drawer-push-btn" type="button" class="py-2.5 px-3.5 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-sm font-medium rounded-xl shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-300"></i>
+                    Push to GitHub
+                </button>
+            </div>
+
+            <!-- Repository Settings Form -->
+            <div class="space-y-3.5 pt-1">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Repository Configuration</h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="gh-owner" class="block text-xs font-medium text-slate-600 mb-1">GitHub Owner (User / Org)</label>
+                        <input type="text" id="gh-owner" placeholder="e.g., my-venture-my" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+                    <div>
+                        <label for="gh-repo" class="block text-xs font-medium text-slate-600 mb-1">Repository Name</label>
+                        <input type="text" id="gh-repo" placeholder="e.g., business-ledger" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="gh-branch" class="block text-xs font-medium text-slate-600 mb-1">Branch</label>
+                        <input type="text" id="gh-branch" value="main" placeholder="main" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+                    <div>
+                        <label for="gh-path" class="block text-xs font-medium text-slate-600 mb-1">JSON Data File Path</label>
+                        <input type="text" id="gh-path" value="data/ledger-db.json" placeholder="data/ledger-db.json" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="gh-token" class="block text-xs font-medium text-slate-600 mb-1">
+                        GitHub Personal Access Token (PAT)
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="gh-token" placeholder="github_pat_... or ghp_..." class="w-full px-3 py-2 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                        <button id="toggle-token-visibility" type="button" title="Show/Hide Token" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-lg p-2.5 mt-2 leading-relaxed">
+                        <strong>Security Note:</strong> Use a <em>Fine-Grained PAT</em> scoped strictly to this single repository with <strong>Contents: Read & Write</strong> permission. Never publish a token inside a public <code>index.html</code> file; keep it entered in each device's local browser settings.
+                    </p>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="gh-remember-token" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" checked>
+                        <span>Save token in this browser's <code>localStorage</code></span>
+                    </label>
+                    <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="gh-auto-pull" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" checked>
+                        <span>Auto-pull latest data from GitHub when opening this app</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label for="gh-commit-msg" class="block text-xs font-medium text-slate-600 mb-1">Custom Commit Message (Optional)</label>
+                    <input type="text" id="gh-commit-msg" placeholder="Auto-generated if left blank" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                </div>
+
+                <button id="save-gh-config-btn" type="button" class="w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium rounded-xl transition-colors cursor-pointer">
+                    Save GitHub Settings
+                </button>
+            </div>
+
+            <!-- JSON Backup & Restore Fallback -->
+            <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Offline JSON Snapshot Fallback</h3>
+                <p class="text-xs text-slate-500">Download a raw JSON database backup or restore from a JSON snapshot anytime.</p>
+                <div class="flex items-center gap-2.5">
+                    <button id="export-json-btn" type="button" class="flex-1 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="file-json" class="w-4 h-4 text-slate-500"></i>
+                        Export JSON DB
+                    </button>
+                    <label class="flex-1 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="folder-up" class="w-4 h-4 text-slate-500"></i>
+                        <span>Import JSON DB</span>
+                        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-[#E5E7EB] sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Active Partner Badge -->
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- RELOVED Custom SVG Logo Badge (Click to upload custom logo image if desired) -->
+                <label for="custom-logo-upload" title="Click to upload a custom logo image" class="group relative w-11 h-11 rounded-xl bg-[#f7f6f2] border border-[#1b4332]/20 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden cursor-pointer hover:border-[#1b4332]/45 transition-all">
+                    <img id="custom-logo-img" alt="RELOVED Logo" class="hidden w-full h-full object-contain p-0.5">
+                    <svg id="reloved-default-svg" viewBox="0 0 120 124" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="RELOVED Logo">
+                        <!-- Sage green shadow accents matching uploaded RELOVED logo -->
+                        <path d="M59 83C46 72 34 60 34 45C34 37 40 31 48 31C53 31 57 34 59 38" stroke="#74957e" stroke-width="5.5" stroke-linecap="round"/>
+                        <path d="M61 28C67 27 74 22 77 15C72 15 65 18 61 24" fill="#74957e"/>
+                        <path d="M61 52C66 51 71 48 73 43C69 43 64 46 61 50" fill="#74957e"/>
+                        <!-- Deep forest green heart & sprouting leaf stem -->
+                        <path d="M60 85C45 73 32 60 32 44.5C32 35.5 39 29 47.5 29C53.5 29 58 33 60 39C61.5 44 60.5 53 57 57C54 60 51 56 52.5 49C54 41 59 30 62 24" stroke="#1b4332" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M60 85C75 73 88 60 88 44.5C88 35.5 81 29 72.5 29C67.5 29 63.5 31.5 61.5 35" stroke="#1b4332" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Top sprouting leaf -->
+                        <path d="M61.5 26.5C61.5 18 68.5 12 78.5 11.5C78 21.5 71 27.5 61.5 26.5Z" stroke="#1b4332" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Inner heart leaf -->
+                        <path d="M58.5 52C58.5 45.5 64 41 72 40.5C71.5 48 66 52.5 58.5 52Z" stroke="#1b4332" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- RELOVED wordmark with circular arrow O -->
+                        <text x="11" y="112" fill="#1b4332" font-family="Inter, sans-serif" font-weight="600" font-size="18.5" letter-spacing="1.4">REL</text>
+                        <!-- Circular refresh arrows forming 'O' -->
+                        <path d="M54 103.5A6.5 6.5 0 0 1 65.5 101" stroke="#1b4332" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M63.2 98.8L66 101.2L63.2 103.2" stroke="#1b4332" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M66 107.5A6.5 6.5 0 0 1 54.5 110" stroke="#74957e" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M54.5 110A6.5 6.5 0 0 1 54.2 108.5" stroke="#1b4332" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M56.8 112.2L54 109.8L56.8 107.8" stroke="#1b4332" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <text x="70" y="112" fill="#1b4332" font-family="Inter, sans-serif" font-weight="600" font-size="18.5" letter-spacing="1.4">VED</text>
+                    </svg>
+                    <input type="file" id="custom-logo-upload" accept="image/*" class="hidden">
+                </label>
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-[#1b4332] tracking-tight text-base sm:text-lg leading-none truncate">RELOVED $$$</h1>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-[#1B4332] border border-emerald-200/70">
+                            MYR · Consignment Ledger
+                        </span>
+                    </div>
+                    <p id="header-sync-meta" class="text-xs text-stone-500 mt-0.5 truncate">Local cache active · Ready for GitHub sync</p>
+                </div>
+            </div>
+
+            <!-- Top Action Bar -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Active Partner Selector -->
+                <div class="hidden sm:flex items-center bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl px-2.5 py-1.5 text-xs">
+                    <span class="text-stone-400 mr-1.5">Active:</span>
+                    <select id="active-partner-select" aria-label="Active Co-Founder" class="bg-transparent font-medium text-stone-800 focus:outline-none cursor-pointer">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <!-- Quick Pull & Push Buttons -->
+                <button id="quick-pull-btn" type="button" title="Pull latest database from GitHub" class="inline-flex items-center gap-1.5 px-2.5 py-2 bg-white hover:bg-stone-50 text-stone-700 border border-[#E5E7EB] text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer">
+                    <i data-lucide="refresh-cw" id="quick-pull-icon" class="w-4 h-4 text-[#2D6A4F]"></i>
+                    <span class="hidden lg:inline">Pull</span>
+                </button>
+
+                <button id="quick-push-btn" type="button" title="Push local database to GitHub" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs sm:text-sm font-medium rounded-xl shadow-2xs transition-colors cursor-pointer">
+                    <i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-300"></i>
+                    <span>Push</span>
+                </button>
+
+                <!-- GitHub Settings Drawer Trigger -->
+                <button id="open-github-drawer" type="button" title="GitHub Sync Settings" class="inline-flex items-center gap-1.5 px-2.5 py-2 bg-stone-100 hover:bg-stone-200/80 text-stone-700 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer">
+                    <i data-lucide="github" class="w-4 h-4"></i>
+                    <span class="hidden xl:inline">Sync Setup</span>
+                </button>
+
+                <!-- CSV Export -->
+                <button id="export-csv-btn" type="button" title="Export filtered ledger to CSV" class="inline-flex items-center gap-1.5 px-2.5 py-2 bg-white hover:bg-stone-50 text-stone-700 border border-[#E5E7EB] text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4 text-stone-500"></i>
+                    <span class="hidden md:inline">CSV</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+        <!-- Due Recurring Expenses Alert Banner (Shown dynamically when recurring items are due) -->
+        <div id="due-recurring-banner" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0">
+                    <i data-lucide="repeat" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p id="due-recurring-title" class="text-sm font-semibold text-amber-950">Recurring expenses ready to generate</p>
+                    <p id="due-recurring-desc" class="text-xs text-amber-800 mt-0.5">You have scheduled recurring items due up to today.</p>
+                </div>
+            </div>
+            <button id="banner-generate-due-btn" type="button" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-medium rounded-xl shadow-2xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                Generate Due Entries
+            </button>
+        </div>
+
+        <!-- 1. KPI Dashboard Cards -->
+        <section aria-label="Financial KPI Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Total Income -->
+            <div class="bg-white rounded-2xl p-5 border border-[#E5E7EB] shadow-2xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-stone-500">Total Income</span>
+                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-[#2D6A4F] flex items-center justify-center">
+                        <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="kpi-income" class="text-2xl font-semibold text-stone-900 font-mono tracking-tight">RM 0.00</div>
+                    <p id="kpi-income-sub" class="text-xs text-stone-400 mt-1">0 inflow entries</p>
+                </div>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="bg-white rounded-2xl p-5 border border-[#E5E7EB] shadow-2xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-stone-500">Total Expenses</span>
+                    <div class="w-8 h-8 rounded-xl bg-amber-50 text-[#B45309] flex items-center justify-center">
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="kpi-expenses" class="text-2xl font-semibold text-stone-900 font-mono tracking-tight">RM 0.00</div>
+                    <p id="kpi-expenses-sub" class="text-xs text-stone-400 mt-1">0 outflow entries</p>
+                </div>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/75 shadow-2xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Expenses</span>
+                    <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="kpi-expenses" class="text-2xl font-semibold text-slate-900 font-mono tracking-tight">RM 0.00</div>
+                    <p id="kpi-expenses-sub" class="text-xs text-slate-400 mt-1">0 outflow entries</p>
+                </div>
+            </div>
+
+            <!-- Net Profit -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/75 shadow-2xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Net Profit</span>
+                    <div id="kpi-profit-icon" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="kpi-profit" class="text-2xl font-semibold text-slate-900 font-mono tracking-tight">RM 0.00</div>
+                    <p id="kpi-profit-sub" class="text-xs text-slate-400 mt-1">Income minus expenses</p>
+                </div>
+            </div>
+
+            <!-- Net Profit Margin (%) -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/75 shadow-2xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Net Profit Margin</span>
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="percent" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="kpi-margin" class="text-2xl font-semibold text-slate-900 font-mono tracking-tight">0.0%</div>
+                    <p id="kpi-margin-sub" class="text-xs text-slate-400 mt-1">Based on selected period</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Interactive Charts Section (3 Charts: Expense Doughnut, Income Doughnut, Monthly Cashflow Bar) -->
+        <section aria-label="Visual Analytics" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Financial Visuals</h2>
+                    <p id="charts-period-label" class="text-xs text-slate-500">Showing all recorded periods</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="global-month-filter" class="text-xs font-medium text-slate-500">Period:</label>
+                    <select id="global-month-filter" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer">
+                        <option value="ALL">All Time</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Chart 1: Expenses by Category -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/75 shadow-2xs flex flex-col">
+                    <div class="mb-3">
+                        <h3 class="text-sm font-semibold text-slate-900">Expenses by Category</h3>
+                        <p class="text-xs text-slate-400">Outflow share in RM</p>
+                    </div>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="chart-expense-cat"></canvas>
+                        <p id="empty-expense-cat" class="hidden text-xs text-slate-400">No expense data</p>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Income by Category -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/75 shadow-2xs flex flex-col">
+                    <div class="mb-3">
+                        <h3 class="text-sm font-semibold text-slate-900">Income by Category</h3>
+                        <p class="text-xs text-slate-400">Revenue share in RM</p>
+                    </div>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="chart-income-cat"></canvas>
+                        <p id="empty-income-cat" class="hidden text-xs text-slate-400">No income data</p>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Monthly Income vs Expenses -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/75 shadow-2xs flex flex-col">
+                    <div class="mb-3">
+                        <h3 class="text-sm font-semibold text-slate-900">Monthly Income vs Expenses</h3>
+                        <p class="text-xs text-slate-400">Month-by-month cashflow (RM)</p>
+                    </div>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="chart-monthly-cashflow"></canvas>
+                        <p id="empty-monthly-cashflow" class="hidden text-xs text-slate-400">No cashflow data</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Transaction Entry Form & Transaction Ledger -->
+        <section aria-label="Transactions" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Add / Edit Transaction Form (4 cols) -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/75 shadow-2xs">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 id="tx-form-title" class="text-base font-semibold text-slate-900">New Transaction</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Log income or business expense in RM</p>
+                    </div>
+                    <button id="cancel-tx-edit-btn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg cursor-pointer">
+                        Cancel
+                    </button>
+                </div>
+
+                <form id="transaction-form" class="space-y-3.5">
+                    <input type="hidden" id="tx-edit-id" value="">
+
+                    <!-- Type Switcher -->
+                    <div class="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-xl">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-type" value="income" class="peer sr-only" checked>
+                            <div class="text-center py-2 px-3 rounded-lg text-xs sm:text-sm font-medium text-stone-600 peer-checked:bg-white peer-checked:text-[#1B4332] peer-checked:shadow-2xs transition-all">
+                                + Income
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-type" value="expense" class="peer sr-only">
+                            <div class="text-center py-2 px-3 rounded-lg text-xs sm:text-sm font-medium text-stone-600 peer-checked:bg-white peer-checked:text-[#B45309] peer-checked:shadow-2xs transition-all">
+                                − Expense
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Date & Amount -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="tx-date" class="block text-xs font-medium text-slate-600 mb-1">Date</label>
+                            <input type="date" id="tx-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                        </div>
+                        <div>
+                            <label for="tx-amount" class="block text-xs font-medium text-slate-600 mb-1">Amount (RM)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono font-semibold text-slate-400">RM</span>
+                                <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0.00" required class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <label for="tx-category" class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+                        <select id="tx-category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Description -->
+                    <div>
+                        <label for="tx-description" class="block text-xs font-medium text-stone-600 mb-1">Description</label>
+                        <input type="text" id="tx-description" placeholder="e.g., Consignment Commission Batch #14 or Vercel Hosting" required class="w-full px-3 py-2 bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl text-sm text-stone-800 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4332]/15">
+                    </div>
+
+                    <!-- Logged By / Partner & Payment Method -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="tx-partner" class="block text-xs font-medium text-stone-600 mb-1">Logged By / Partner</label>
+                            <select id="tx-partner" class="w-full px-3 py-2 bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4332]/15 cursor-pointer">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tx-payment" class="block text-xs font-medium text-stone-600 mb-1">Payment Method</label>
+                            <select id="tx-payment" class="w-full px-3 py-2 bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4332]/15 cursor-pointer">
+                                <option value="DuitNow / Bank Transfer">DuitNow / Bank Transfer</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Credit / Debit Card">Credit / Debit Card</option>
+                                <option value="E-Wallet">E-Wallet</option>
+                                <option value="Marketplace Balance">Marketplace Balance</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div>
+                        <label for="tx-notes" class="block text-xs font-medium text-stone-600 mb-1">Notes (Optional)</label>
+                        <input type="text" id="tx-notes" placeholder="Consignor ID, order ref, or receipt #..." class="w-full px-3 py-2 bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl text-sm text-stone-800 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4332]/15">
+                    </div>
+
+                    <button type="submit" id="tx-submit-btn" class="w-full py-2.5 px-4 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-sm font-medium rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span id="tx-submit-text">Save Entry</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Filterable Transaction Ledger Table (8 cols) -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-[#E5E7EB] shadow-2xs overflow-hidden">
+                <div class="p-5 border-b border-stone-100 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-semibold text-stone-900">Transaction Ledger</h2>
+                            <span id="ledger-count" class="px-2 py-0.5 text-xs font-mono font-medium bg-stone-100 text-stone-600 rounded-full">0</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button id="clear-sample-btn" type="button" class="hidden text-xs font-medium text-[#B45309] hover:text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 px-2.5 py-1 rounded-lg transition-colors cursor-pointer">
+                                Clear Sample Data
+                            </button>
+                            <button id="clear-ledger-filters-btn" type="button" class="text-xs font-medium text-stone-500 hover:text-stone-800 cursor-pointer">
+                                Reset Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div>
+                        <label for="tx-notes" class="block text-xs font-medium text-slate-600 mb-1">Notes (Optional)</label>
+                        <input type="text" id="tx-notes" placeholder="Receipt ref, invoice #, or split note..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+
+                    <button type="submit" id="tx-submit-btn" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span id="tx-submit-text">Save Entry</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Filterable Transaction Ledger Table (8 cols) -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/75 shadow-2xs overflow-hidden">
+                <div class="p-5 border-b border-slate-100 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-semibold text-slate-900">Transaction Ledger</h2>
+                            <span id="ledger-count" class="px-2 py-0.5 text-xs font-mono font-medium bg-slate-100 text-slate-600 rounded-full">0</span>
+                        </div>
+                        <button id="clear-ledger-filters-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer">
+                            Reset Filters
+                        </button>
+                    </div>
+
+                    <!-- Search & Multi-Filters -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="text" id="ledger-search" placeholder="Search description/notes..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                        </div>
+                        <select id="ledger-type-filter" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:bg-white focus:outline-none cursor-pointer">
+                            <option value="ALL">All Types</option>
+                            <option value="income">Income Only</option>
+                            <option value="expense">Expense Only</option>
+                        </select>
+                        <select id="ledger-category-filter" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:bg-white focus:outline-none cursor-pointer">
+                            <option value="ALL">All Categories</option>
+                        </select>
+                        <select id="ledger-partner-filter" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:bg-white focus:outline-none cursor-pointer">
+                            <option value="ALL">All Partners</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-4">Date</th>
+                                <th class="py-3 px-3">Description & Notes</th>
+                                <th class="py-3 px-3">Category</th>
+                                <th class="py-3 px-3">Partner / Method</th>
+                                <th class="py-3 px-3 text-right">Amount</th>
+                                <th class="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledger-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="ledger-empty" class="hidden py-12 px-4 text-center">
+                    <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2.5">
+                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-sm font-medium text-slate-700">No matching transactions</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Adjust your filters or add a new transaction on the left.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Recurring Expenses Manager -->
+        <section aria-label="Recurring Expenses Manager" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/75 shadow-2xs space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-semibold text-slate-900">Recurring Expenses Manager</h2>
+                        <span id="recurring-count-badge" class="px-2 py-0.5 text-xs font-mono bg-slate-100 text-slate-600 rounded-full">0 rules</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Automate monthly subscriptions, rent, retainers, or weekly operational costs without duplicate entries.</p>
+                </div>
+                <button id="generate-due-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-xl shadow-2xs transition-colors cursor-pointer">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i>
+                    <span>Generate Due Entries</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Recurring Rule Form (5 cols) -->
+                <form id="recurring-form" class="lg:col-span-5 bg-slate-50/80 border border-slate-200/70 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 id="rec-form-title" class="text-sm font-semibold text-slate-800">Add Recurring Expense Rule</h3>
+                        <button id="cancel-rec-edit-btn" type="button" class="hidden text-xs text-slate-500 hover:text-slate-800 cursor-pointer">Cancel</button>
+                    </div>
+                    <input type="hidden" id="rec-edit-id" value="">
+
+                    <div>
+                        <label for="rec-name" class="block text-xs font-medium text-slate-600 mb-1">Rule Name / Expense Item</label>
+                        <input type="text" id="rec-name" placeholder="e.g., Cloud Hosting & Accounting SaaS" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="rec-amount" class="block text-xs font-medium text-slate-600 mb-1">Amount (RM)</label>
+                            <input type="number" id="rec-amount" step="0.01" min="0.01" placeholder="0.00" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                        </div>
+                        <div>
+                            <label for="rec-category" class="block text-xs font-medium text-slate-600 mb-1">Expense Category</label>
+                            <select id="rec-category" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none cursor-pointer">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label for="rec-frequency" class="block text-xs font-medium text-slate-600 mb-1">Frequency</label>
+                            <select id="rec-frequency" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none cursor-pointer">
+                                <option value="Monthly">Monthly</option>
+                                <option value="Weekly">Weekly</option>
+                                <option value="Yearly">Yearly</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="rec-start-date" class="block text-xs font-medium text-slate-600 mb-1">Start Date</label>
+                            <input type="date" id="rec-start-date" required class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="rec-day-interval" id="rec-day-label" class="block text-xs font-medium text-slate-600 mb-1">Day (1–28)</label>
+                            <input type="number" id="rec-day-interval" min="1" max="28" value="1" required class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-mono text-slate-800 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 items-center pt-0.5">
+                        <div>
+                            <label for="rec-partner" class="block text-xs font-medium text-slate-600 mb-1">Default Partner</label>
+                            <select id="rec-partner" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none cursor-pointer">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="pt-4">
+                            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="rec-active" class="rounded border-slate-300 text-slate-900" checked>
+                                <span>Rule Active</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="rec-submit-btn" class="w-full py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer">
+                        Save Recurring Rule
+                    </button>
+                </form>
+
+                <!-- Recurring Rules List (7 cols) -->
+                <div class="lg:col-span-7 overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                <th class="py-2.5 px-3">Expense Rule</th>
+                                <th class="py-2.5 px-3">Schedule</th>
+                                <th class="py-2.5 px-3">Partner</th>
+                                <th class="py-2.5 px-3 text-right">Amount</th>
+                                <th class="py-2.5 px-3 text-center">Status</th>
+                                <th class="py-2.5 px-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recurring-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                    <div id="recurring-empty" class="hidden py-8 text-center text-xs text-slate-400">
+                        No recurring expense rules defined yet.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Custom Categories & Partners Manager -->
+        <section aria-label="Custom Categories and Partners Manager" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Categories Manager (8 cols) -->
+            <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-[#E5E7EB] shadow-2xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-stone-900">Custom Categories (Secondhand Consignment)</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">Add, rename, or remove categories safely, or merge all default ReLoved consignment categories anytime.</p>
+                    </div>
+                    <button id="load-consignment-cats-btn" type="button" title="Merge or restore default secondhand consignment categories without deleting existing entries" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100/80 text-[#1B4332] border border-emerald-200/80 text-xs font-medium rounded-xl transition-colors cursor-pointer shrink-0">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#2D6A4F]"></i>
+                        <span>Reset / Load Consignment Categories</span>
+                    </button>
+                </div>
+
+                <!-- Add Category Form -->
+                <form id="add-category-form" class="flex flex-col sm:flex-row gap-2.5">
+                    <select id="new-cat-type" class="px-3 py-2 bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl text-sm text-stone-800 focus:outline-none cursor-pointer">
+                        <option value="expense">Expense Category</option>
+                        <option value="income">Income Category</option>
+                    </select>
+                    <input type="text" id="new-cat-name" placeholder="New category name (e.g., Pop-Up Booth Fees)" required class="flex-1 px-3.5 py-2 bg-[#FAFAF9] border border-[#E5E7EB] rounded-xl text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4332]/15">
+                    <button type="submit" class="px-4 py-2 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-sm font-medium rounded-xl transition-colors cursor-pointer shrink-0">
+                        Add Category
+                    </button>
+                </form>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    <!-- Income Categories List -->
+                    <div class="border border-[#E5E7EB] rounded-xl p-3.5 bg-[#FAFAF9]">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-[#1B4332] mb-2.5 flex items-center justify-between">
+                            <span>Income Categories</span>
+                            <span id="income-cat-count" class="font-mono text-[11px] bg-emerald-50 px-2 py-0.5 rounded-full">0</span>
+                        </h3>
+                        <ul id="income-cat-list" class="space-y-1.5"></ul>
+                    </div>
+
+                    <!-- Expense Categories List -->
+                    <div class="border border-[#E5E7EB] rounded-xl p-3.5 bg-[#FAFAF9]">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-[#B45309] mb-2.5 flex items-center justify-between">
+                            <span>Expense Categories</span>
+                            <span id="expense-cat-count" class="font-mono text-[11px] bg-amber-50 px-2 py-0.5 rounded-full">0</span>
+                        </h3>
+                        <ul id="expense-cat-list" class="space-y-1.5"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Partners / Co-Founders Manager (4 cols) -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/75 shadow-2xs space-y-4">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">Co-Founders & Partners</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Configure partner names so both of you can tag entries & track activity.</p>
+                </div>
+
+                <form id="add-partner-form" class="flex gap-2">
+                    <input type="text" id="new-partner-name" placeholder="Partner name (e.g., Aiman)" required class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    <button type="submit" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl transition-colors cursor-pointer shrink-0">
+                        Add
+                    </button>
+                </form>
+
+                <ul id="partners-list" class="space-y-2"></ul>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+        <p>RELOVED $$$ · Local cache + GitHub JSON sync for co-founders. Currency: Malaysian Ringgit (RM).</p>
+        <div class="flex items-center gap-4">
+            <button id="open-github-drawer-footer" type="button" class="text-slate-600 hover:text-slate-900 underline underline-offset-2 cursor-pointer">
+                GitHub Sync Settings
+            </button>
+            <button id="restore-demo-btn" type="button" class="text-slate-500 hover:text-slate-800 underline underline-offset-2 cursor-pointer">
+                Load Sample Data
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // =====================================================================
+        // 1. STORAGE KEYS & DEFAULT SECONDHAND CONSIGNMENT SCHEMA
+        // =====================================================================
+        const DB_STORAGE_KEY = 'ledgermy_cofounder_db_v1';
+        const GH_CONFIG_KEY = 'ledgermy_github_config_v1';
+        const GH_TOKEN_KEY = 'ledgermy_github_pat_v1';
+        const LOGO_STORAGE_KEY = 'reloved_custom_logo_v1';
+
+        const DEFAULT_CATEGORIES = {
+            income: [
+                'Sales Commission & Take Rate',
+                'Buyer Protection / Service Fees',
+                'Listing / Relisting / Featured Fees',
+                'Shipping & Handling Markups',
+                'Authentication & Inspection Fees',
+                'Storage / Overdue Consignment Fees',
+                'Cancellation / Penalty Fees',
+                'Other Platform Income'
+            ],
+            expense: [
+                'Domain & Cloud Subscriptions',
+                'Software, SaaS & AI Tools',
+                'Payment Gateway & Payout Fees',
+                'Marketing & Advertising',
+                'Brand, Design & Content',
+                'Packaging & Shipping Supplies',
+                'Logistics, Courier & Return Shipping',
+                'Photography, Cleaning & Item Prep',
+                'Business Registration & Licensing',
+                'Legal, Policies & Accounting',
+                'Insurance',
+                'Refunds, Disputes & Chargebacks',
+                'Miscellaneous / Contingency'
+            ]
+        };
+
+        const DEFAULT_PARTNERS = ['SC', 'Justin'];
+
+        const SAMPLE_DB = {
+            version: 1,
+            updatedAt: new Date().toISOString(),
+            updatedBy: 'SC',
+            partners: ['SC', 'Justin'],
+            categories: {
+                income: [...DEFAULT_CATEGORIES.income],
+                expense: [...DEFAULT_CATEGORIES.expense]
+            },
+            recurringRules: [
+                {
+                    id: 'rec_sample_1',
+                    name: 'Domain, Vercel Hosting & Supabase Cloud',
+                    category: 'Domain & Cloud Subscriptions',
+                    amount: 135.00,
+                    frequency: 'Monthly',
+                    startDate: '2026-10-01',
+                    dayOrInterval: 1,
+                    partner: 'SC',
+                    active: true,
+                    generatedCycles: ['2026-10-01', '2026-11-01', '2026-12-01']
+                },
+                {
+                    id: 'rec_sample_2',
+                    name: 'AI Listing & Photo Enhancement SaaS',
+                    category: 'Software, SaaS & AI Tools',
+                    amount: 69.00,
+                    frequency: 'Monthly',
+                    startDate: '2026-11-05',
+                    dayOrInterval: 5,
+                    partner: 'Justin',
+                    active: true,
+                    generatedCycles: ['2026-11-05', '2026-12-05']
+                }
+            ],
+            transactions: [
+                {
+                    id: 'tx_s1',
+                    date: '2026-12-01',
+                    type: 'income',
+                    category: 'Sales Commission & Take Rate',
+                    description: 'Batch #12 Consignment Commission Payouts (18% Take Rate)',
+                    amount: 2840.00,
+                    partner: 'SC',
+                    paymentMethod: 'Marketplace Balance',
+                    notes: 'Sample · 24 preloved apparel & bag orders settled',
+                    isSample: true
+                },
+                {
+                    id: 'tx_s2',
+                    date: '2026-12-01',
+                    type: 'expense',
+                    category: 'Domain & Cloud Subscriptions',
+                    description: 'Domain, Vercel Hosting & Supabase Cloud [Recurring]',
+                    amount: 135.00,
+                    partner: 'SC',
+                    paymentMethod: 'Credit / Debit Card',
+                    notes: 'Sample · Auto-generated cycle 2026-12-01',
+                    recurringRuleId: 'rec_sample_1',
+                    recurringCycleDate: '2026-12-01',
+                    isSample: true
+                },
+                {
+                    id: 'tx_s3',
+                    date: '2026-12-04',
+                    type: 'income',
+                    category: 'Buyer Protection / Service Fees',
+                    description: 'Checkout Buyer Protection & Authenticity Check Fees',
+                    amount: 465.50,
+                    partner: 'Justin',
+                    paymentMethod: 'DuitNow / Bank Transfer',
+                    notes: 'Sample · Week 49 buyer service fees',
+                    isSample: true
+                },
+                {
+                    id: 'tx_s4',
+                    date: '2026-12-06',
+                    type: 'expense',
+                    category: 'Marketing & Advertising',
+                    description: 'Instagram & TikTok Preloved Drop Boost Ads',
+                    amount: 450.00,
+                    partner: 'Justin',
+                    paymentMethod: 'Credit / Debit Card',
+                    notes: 'Sample · Year-end wardrobe drop campaign',
+                    isSample: true
+                },
+                {
+                    id: 'tx_s5',
+                    date: '2026-12-09',
+                    type: 'expense',
+                    category: 'Packaging & Shipping Supplies',
+                    description: 'Eco Kraft Mailers, Tamper Seals & Thermal Labels',
+                    amount: 195.00,
+                    partner: 'SC',
+                    paymentMethod: 'E-Wallet',
+                    notes: 'Sample · 200 biodegradable consignment mailers',
+                    isSample: true
+                },
+                {
+                    id: 'tx_s6',
+                    date: '2026-11-15',
+                    type: 'expense',
+                    category: 'Business Registration & Licensing',
+                    description: 'SSM Registration Renewal & Official CTC Extract',
+                    amount: 160.00,
+                    partner: 'SC',
+                    paymentMethod: 'DuitNow / Bank Transfer',
+                    notes: 'Sample · Statutory business filing',
+                    isSample: true
+                },
+                {
+                    id: 'tx_s7',
+                    date: '2026-11-22',
+                    type: 'income',
+                    category: 'Authentication & Inspection Fees',
+                    description: 'Designer Bag & Sneaker Verification Fees (6 items)',
+                    amount: 540.00,
+                    partner: 'Justin',
+                    paymentMethod: 'DuitNow / Bank Transfer',
+                    notes: 'Sample · RM90 per luxury authentication check',
+                    isSample: true
+                }
+            ]
+        };
+
+        const PALETTE = [
+            '#1B4332', '#2D6A4F', '#B45309', '#40916C',
+            '#D97706', '#52B788', '#78350F', '#0F766E',
+            '#92400E', '#64748B'
+        ];
+
+        // =====================================================================
+        // 2. APPLICATION STATE
+        // =====================================================================
+        let db = cloneSampleDB();
+        let ghConfig = {
+            owner: '',
+            repo: '',
+            branch: 'main',
+            path: 'data/ledger-db.json',
+            rememberToken: true,
+            autoPull: true,
+            lastKnownRemoteSha: null,
+            lastSyncedAt: null
+        };
+        let ghToken = '';
+
+        let uiState = {
+            activePartner: 'SC',
+            selectedMonth: 'ALL',
+            ledgerSearch: '',
+            ledgerType: 'ALL',
+            ledgerCategory: 'ALL',
+            ledgerPartner: 'ALL',
+            editingTxId: null,
+            editingRecId: null
+        };
+
+        let charts = {
+            expenseCat: null,
+            incomeCat: null,
+            monthlyCashflow: null
+        };
+
+        function cloneSampleDB() {
+            return JSON.parse(JSON.stringify(SAMPLE_DB));
+        }
+
+        // =====================================================================
+        // 3. FORMATTING & HELPERS
+        // =====================================================================
+        function formatRM(value) {
+            const num = Number(value) || 0;
+            const absFormatted = Math.abs(num).toLocaleString('en-MY', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return num < 0 ? `-RM ${absFormatted}` : `RM ${absFormatted}`;
+        }
+
+        function formatDateShort(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatMonthLabel(ym) {
+            const [y, m] = ym.split('-').map(Number);
+            const dt = new Date(y, m - 1, 1);
+            return dt.toLocaleDateString('en-MY', { month: 'short', year: 'numeric' });
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - offset * 60000);
+            return local.toISOString().split('T')[0];
+        }
+
+        function parseISODate(isoStr) {
+            const [y, m, d] = isoStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function toISODate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = String(str ?? '');
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const isErr = type === 'error';
+            const isWarn = type === 'warn';
+
+            const bg = isErr ? 'bg-rose-600' : (isWarn ? 'bg-amber-600' : 'bg-slate-900');
+            const icon = isErr ? 'alert-circle' : (isWarn ? 'alert-triangle' : 'check-circle-2');
+            const iconColor = (isErr || isWarn) ? 'text-white' : 'text-emerald-400';
+
+            toast.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-medium pointer-events-auto transition-all duration-300 opacity-0 translate-y-2`;
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-4 h-4 ${iconColor} shrink-0"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function confirmDialog(title, message, okLabel = 'Confirm') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                const titleEl = document.getElementById('confirm-title');
+                const msgEl = document.getElementById('confirm-message');
+                const okBtn = document.getElementById('confirm-ok');
+                const cancelBtn = document.getElementById('confirm-cancel');
+
+                titleEl.textContent = title;
+                msgEl.textContent = message;
+                okBtn.textContent = okLabel;
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const finish = (val) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    resolve(val);
+                };
+
+                const onOk = () => finish(true);
+                const onCancel = () => finish(false);
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            });
+        }
+
+        // =====================================================================
+        // 4. LOCAL CACHE & SCHEMA NORMALIZATION
+        // =====================================================================
+        function normalizeDatabase(raw) {
+            const base = cloneSampleDB();
+            if (!raw || typeof raw !== 'object') return base;
+
+            const partners = Array.isArray(raw.partners) && raw.partners.length > 0
+                ? [...new Set(raw.partners.map(p => String(p).trim()).filter(Boolean))]
+                : [...DEFAULT_PARTNERS];
+
+            const incCats = Array.isArray(raw.categories?.income) && raw.categories.income.length > 0
+                ? [...new Set(raw.categories.income.map(c => String(c).trim()).filter(Boolean))]
+                : [...DEFAULT_CATEGORIES.income];
+
+            const expCats = Array.isArray(raw.categories?.expense) && raw.categories.expense.length > 0
+                ? [...new Set(raw.categories.expense.map(c => String(c).trim()).filter(Boolean))]
+                : [...DEFAULT_CATEGORIES.expense];
+
+            const transactions = Array.isArray(raw.transactions)
+                ? raw.transactions.map((t, idx) => ({
+                    id: String(t.id || `tx_imp_${idx}_${Date.now()}`),
+                    date: String(t.date || getTodayISO()).slice(0, 10),
+                    type: t.type === 'income' ? 'income' : 'expense',
+                    category: String(t.category || 'Miscellaneous / Contingency'),
+                    description: String(t.description || 'Untitled Entry'),
+                    amount: Math.max(0, Number(t.amount) || 0),
+                    partner: String(t.partner || partners[0] || 'SC'),
+                    paymentMethod: String(t.paymentMethod || 'DuitNow / Bank Transfer'),
+                    notes: String(t.notes || ''),
+                    recurringRuleId: t.recurringRuleId || undefined,
+                    recurringCycleDate: t.recurringCycleDate || undefined,
+                    isSample: Boolean(t.isSample)
+                }))
+                : [];
+
+            const recurringRules = Array.isArray(raw.recurringRules)
+                ? raw.recurringRules.map((r, idx) => ({
+                    id: String(r.id || `rec_imp_${idx}_${Date.now()}`),
+                    name: String(r.name || 'Recurring Expense'),
+                    category: String(r.category || expCats[0] || 'Domain & Cloud Subscriptions'),
+                    amount: Math.max(0, Number(r.amount) || 0),
+                    frequency: ['Monthly', 'Weekly', 'Yearly'].includes(r.frequency) ? r.frequency : 'Monthly',
+                    startDate: String(r.startDate || getTodayISO()).slice(0, 10),
+                    dayOrInterval: Math.max(1, Number(r.dayOrInterval) || 1),
+                    partner: String(r.partner || partners[0] || 'SC'),
+                    active: r.active !== false,
+                    generatedCycles: Array.isArray(r.generatedCycles) ? [...new Set(r.generatedCycles)] : []
+                }))
+                : [];
+
+            return {
+                version: 1,
+                updatedAt: raw.updatedAt || new Date().toISOString(),
+                updatedBy: String(raw.updatedBy || partners[0] || 'SC'),
+                partners,
+                categories: { income: incCats, expense: expCats },
+                recurringRules,
+                transactions
+            };
+        }
+
+        function saveLocalCache(markUpdated = true) {
+            try {
+                if (markUpdated) {
+                    db.updatedAt = new Date().toISOString();
+                    db.updatedBy = uiState.activePartner || db.partners[0] || 'SC';
+                }
+                localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
+            } catch (err) {
+                console.error('LocalStorage write failed:', err);
+                showToast('Browser storage full. Export JSON backup.', 'error');
+            }
+        }
+
+        function loadLocalCache() {
+            try {
+                const rawStr = localStorage.getItem(DB_STORAGE_KEY);
+                if (rawStr === null) {
+                    db = cloneSampleDB();
+                    saveLocalCache(false);
+                } else {
+                    db = normalizeDatabase(JSON.parse(rawStr));
+                }
+            } catch (err) {
+                console.error('Failed loading local DB:', err);
+                db = cloneSampleDB();
+            }
+
+            if (!db.partners.includes(uiState.activePartner)) {
+                uiState.activePartner = db.partners[0] || 'SC';
+            }
+        }
+
+        function loadLocalCache() {
+            try {
+                const rawStr = localStorage.getItem(DB_STORAGE_KEY);
+                if (rawStr === null) {
+                    db = cloneSampleDB();
+                    saveLocalCache(false);
+                } else {
+                    db = normalizeDatabase(JSON.parse(rawStr));
+                }
+            } catch (err) {
+                console.error('Failed loading local DB:', err);
+                db = cloneSampleDB();
+            }
+
+            if (!db.partners.includes(uiState.activePartner)) {
+                uiState.activePartner = db.partners[0] || 'Partner 1';
+            }
+        }
+
+        function loadGitHubConfig() {
+            try {
+                const rawCfg = localStorage.getItem(GH_CONFIG_KEY);
+                if (rawCfg) {
+                    ghConfig = { ...ghConfig, ...JSON.parse(rawCfg) };
+                }
+                const savedToken = localStorage.getItem(GH_TOKEN_KEY);
+                if (savedToken) {
+                    ghToken = savedToken;
+                }
+            } catch (err) {
+                console.error('Failed loading GitHub config:', err);
+            }
+
+            document.getElementById('gh-owner').value = ghConfig.owner || '';
+            document.getElementById('gh-repo').value = ghConfig.repo || '';
+            document.getElementById('gh-branch').value = ghConfig.branch || 'main';
+            document.getElementById('gh-path').value = ghConfig.path || 'data/ledger-db.json';
+            document.getElementById('gh-token').value = ghToken || '';
+            document.getElementById('gh-remember-token').checked = ghConfig.rememberToken !== false;
+            document.getElementById('gh-auto-pull').checked = ghConfig.autoPull !== false;
+        }
+
+        function saveGitHubConfigFromInputs(notify = true) {
+            ghConfig.owner = document.getElementById('gh-owner').value.trim();
+            ghConfig.repo = document.getElementById('gh-repo').value.trim();
+            ghConfig.branch = document.getElementById('gh-branch').value.trim() || 'main';
+            ghConfig.path = (document.getElementById('gh-path').value.trim() || 'data/ledger-db.json').replace(/^\/+/, '');
+            ghConfig.rememberToken = document.getElementById('gh-remember-token').checked;
+            ghConfig.autoPull = document.getElementById('gh-auto-pull').checked;
+            ghToken = document.getElementById('gh-token').value.trim();
+
+            try {
+                localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+                if (ghConfig.rememberToken && ghToken) {
+                    localStorage.setItem(GH_TOKEN_KEY, ghToken);
+                } else {
+                    localStorage.removeItem(GH_TOKEN_KEY);
+                }
+                updateGitHubStatusUI();
+                if (notify) showToast('GitHub sync settings saved');
+            } catch (err) {
+                showToast('Could not save GitHub settings', 'error');
+            }
+        }
+
+        // =====================================================================
+        // 5. GITHUB REST API SYNC ENGINE (Pull, Conflict Check & Push)
+        // =====================================================================
+        function encodeBase64UTF8(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) {
+                bin += String.fromCharCode(bytes[i]);
+            }
+            return btoa(bin);
+        }
+
+        function decodeBase64UTF8(base64Str) {
+            const clean = base64Str.replace(/\n/g, '');
+            const bin = atob(clean);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) {
+                bytes[i] = bin.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function isGitHubConfigured() {
+            return Boolean(ghConfig.owner && ghConfig.repo && ghConfig.path);
+        }
+
+        function buildContentsURL() {
+            const encodedPath = ghConfig.path.split('/').map(encodeURIComponent).join('/');
+            const branchQuery = ghConfig.branch ? `?ref=${encodeURIComponent(ghConfig.branch)}` : '';
+            return `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodedPath}${branchQuery}`;
+        }
+
+        function buildHeaders() {
+            const headers = {
+                'Accept': 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28'
+            };
+            if (ghToken) {
+                headers['Authorization'] = `Bearer ${ghToken}`;
+            }
+            return headers;
+        }
+
+        /**
+         * Fetches remote file metadata & parsed JSON content from GitHub.
+         * Returns { exists: boolean, sha: string|null, data: object|null }
+         */
+        async function fetchRemoteDatabase() {
+            if (!isGitHubConfigured()) {
+                throw new Error('Please set GitHub Owner, Repo, and Data File Path first.');
+            }
+
+            const res = await fetch(buildContentsURL(), {
+                method: 'GET',
+                headers: buildHeaders(),
+                cache: 'no-store'
+            });
+
+            if (res.status === 404) {
+                return { exists: false, sha: null, data: null };
+            }
+
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                throw new Error(errBody.message || `GitHub Pull failed (HTTP ${res.status})`);
+            }
+
+            const payload = await res.json();
+            const decodedText = decodeBase64UTF8(payload.content || '');
+            const parsed = normalizeDatabase(JSON.parse(decodedText));
+            return {
+                exists: true,
+                sha: payload.sha,
+                data: parsed
+            };
+        }
+
+        async function pullFromGitHub(silent = false) {
+            saveGitHubConfigFromInputs(false);
+            if (!isGitHubConfigured()) {
+                if (!silent) showToast('Configure GitHub Owner & Repo in Sync Setup first', 'warn');
+                return;
+            }
+
+            const pullIcon = document.getElementById('quick-pull-icon');
+            pullIcon.classList.add('animate-spin');
+
+            try {
+                const remote = await fetchRemoteDatabase();
+                if (!remote.exists) {
+                    ghConfig.lastKnownRemoteSha = null;
+                    localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+                    updateGitHubStatusUI();
+                    if (!silent) showToast('Remote file not found yet. Click Push to create it.', 'warn');
+                    return;
+                }
+
+                db = remote.data;
+                ghConfig.lastKnownRemoteSha = remote.sha;
+                ghConfig.lastSyncedAt = new Date().toISOString();
+                localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+                saveLocalCache(false);
+
+                if (!db.partners.includes(uiState.activePartner)) {
+                    uiState.activePartner = db.partners[0] || 'Partner 1';
+                }
+
+                renderAll();
+                updateGitHubStatusUI();
+                if (!silent) {
+                    showToast(`Pulled latest updates (${db.transactions.length} entries) from GitHub`);
+                }
+            } catch (err) {
+                console.error('Pull error:', err);
+                if (!silent) showToast(err.message || 'Failed to pull from GitHub', 'error');
+            } finally {
+                pullIcon.classList.remove('animate-spin');
+            }
+        }
+
+        async function pushToGitHub() {
+            saveGitHubConfigFromInputs(false);
+
+            if (!isGitHubConfigured()) {
+                openGitHubDrawer();
+                showToast('Enter GitHub Owner, Repo, and PAT token to push', 'warn');
+                return;
+            }
+
+            if (!ghToken) {
+                openGitHubDrawer();
+                showToast('A GitHub Personal Access Token is required to push changes', 'warn');
+                return;
+            }
+
+            try {
+                // 1. Check remote state first to detect potential partner conflicts
+                const remote = await fetchRemoteDatabase();
+
+                if (remote.exists) {
+                    const remoteUpdated = remote.data?.updatedAt ? new Date(remote.data.updatedAt).getTime() : 0;
+                    const localUpdated = db.updatedAt ? new Date(db.updatedAt).getTime() : 0;
+                    const shaChanged = ghConfig.lastKnownRemoteSha && ghConfig.lastKnownRemoteSha !== remote.sha;
+
+                    if (shaChanged || (remoteUpdated > localUpdated + 1500)) {
+                        const remoteTimeStr = remote.data?.updatedAt
+                            ? new Date(remote.data.updatedAt).toLocaleString('en-MY')
+                            : 'unknown time';
+                        const remoteBy = remote.data?.updatedBy || 'a partner';
+
+                        const proceed = await confirmDialog(
+                            'Newer Remote Update Detected',
+                            `GitHub has a newer version updated by ${remoteBy} at ${remoteTimeStr}.\n\nPushing now will overwrite the remote file with your local changes. Click "Pull Latest First" to cancel and pull instead, or "Push Anyway" to overwrite.`,
+                            'Push Anyway'
+                        );
+                        if (!proceed) {
+                            showToast('Push cancelled. Use Pull Latest to review partner changes.', 'warn');
+                            return;
+                        }
+                    }
+                }
+
+                // 2. Prepare JSON payload
+                db.updatedAt = new Date().toISOString();
+                db.updatedBy = uiState.activePartner || db.partners[0] || 'Partner 1';
+                saveLocalCache(false);
+
+                const customMsg = document.getElementById('gh-commit-msg').value.trim();
+                const commitMessage = customMsg || `chore(ledger): sync ${db.transactions.length} entries by ${db.updatedBy} (${new Date().toLocaleString('en-MY')})`;
+
+                const body = {
+                    message: commitMessage,
+                    content: encodeBase64UTF8(JSON.stringify(db, null, 2)),
+                    branch: ghConfig.branch || 'main'
+                };
+                if (remote.exists && remote.sha) {
+                    body.sha = remote.sha;
+                }
+
+                const putUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path.split('/').map(encodeURIComponent).join('/')}`;
+
+                const putRes = await fetch(putUrl, {
+                    method: 'PUT',
+                    headers: {
+                        ...buildHeaders(),
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!putRes.ok) {
+                    const errData = await putRes.json().catch(() => ({}));
+                    throw new Error(errData.message || `GitHub Push failed (HTTP ${putRes.status})`);
+                }
+
+                const putResult = await putRes.json();
+                ghConfig.lastKnownRemoteSha = putResult.content?.sha || remote.sha;
+                ghConfig.lastSyncedAt = new Date().toISOString();
+                localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+                document.getElementById('gh-commit-msg').value = '';
+
+                updateGitHubStatusUI();
+                showToast(`Pushed database to ${ghConfig.owner}/${ghConfig.repo}`);
+            } catch (err) {
+                console.error('Push error:', err);
+                showToast(err.message || 'Failed to push to GitHub', 'error');
+            }
+        }
+
+        function updateGitHubStatusUI() {
+            const dot = document.getElementById('gh-status-dot');
+            const text = document.getElementById('gh-status-text');
+            const badge = document.getElementById('gh-last-sync-badge');
+            const updater = document.getElementById('gh-last-updater');
+            const headerMeta = document.getElementById('header-sync-meta');
+
+            const lastDbTime = db.updatedAt ? new Date(db.updatedAt).toLocaleString('en-MY') : '—';
+            const lastSyncTime = ghConfig.lastSyncedAt ? new Date(ghConfig.lastSyncedAt).toLocaleTimeString('en-MY') : 'Never synced';
+
+            if (!isGitHubConfigured()) {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                text.textContent = 'Local-only mode (GitHub not configured)';
+                badge.textContent = lastSyncTime;
+                updater.textContent = `Last local edit by ${db.updatedBy || 'Partner'} · ${lastDbTime}`;
+                headerMeta.textContent = `Edited by ${db.updatedBy} · Local cache only`;
+                return;
+            }
+
+            const hasToken = Boolean(ghToken);
+            dot.className = hasToken ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-500';
+            text.textContent = `${ghConfig.owner}/${ghConfig.repo} (${ghConfig.branch})${hasToken ? '' : ' · Read-only (no token)'}`;
+            badge.textContent = `Synced: ${lastSyncTime}`;
+            updater.textContent = `DB updated by ${db.updatedBy || 'Partner'} · ${lastDbTime}`;
+            headerMeta.textContent = `${ghConfig.owner}/${ghConfig.repo} · Last edit: ${db.updatedBy}`;
+        }
+
+        // =====================================================================
+        // 6. RECURRING EXPENSES ENGINE (Monthly / Weekly / Yearly + Idempotency)
+        // =====================================================================
+        function getDueCyclesForRule(rule, upToDateObj) {
+            if (!rule.active || !rule.startDate) return [];
+            const start = parseISODate(rule.startDate);
+            if (isNaN(start.getTime()) || start > upToDateObj) return [];
+
+            const generatedSet = new Set(rule.generatedCycles || []);
+            const dueDates = [];
+
+            if (rule.frequency === 'Weekly') {
+                const intervalDays = Math.max(1, Number(rule.dayOrInterval) || 7);
+                let cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+                while (cursor <= upToDateObj) {
+                    const iso = toISODate(cursor);
+                    if (!generatedSet.has(iso)) {
+                        dueDates.push(iso);
+                    }
+                    cursor.setDate(cursor.getDate() + intervalDays);
+                }
+            } else if (rule.frequency === 'Monthly') {
+                const targetDay = Math.min(28, Math.max(1, Number(rule.dayOrInterval) || start.getDate()));
+                let year = start.getFullYear();
+                let month = start.getMonth();
+
+                while (true) {
+                    const candidate = new Date(year, month, targetDay);
+                    if (candidate > upToDateObj) break;
+                    if (candidate >= start) {
+                        const iso = toISODate(candidate);
+                        if (!generatedSet.has(iso)) {
+                            dueDates.push(iso);
+                        }
+                    }
+                    month++;
+                    if (month > 11) {
+                        month = 0;
+                        year++;
+                    }
+                }
+            } else if (rule.frequency === 'Yearly') {
+                const targetDay = Math.min(28, Math.max(1, Number(rule.dayOrInterval) || start.getDate()));
+                const targetMonth = start.getMonth();
+                let year = start.getFullYear();
+
+                while (true) {
+                    const candidate = new Date(year, targetMonth, targetDay);
+                    if (candidate > upToDateObj) break;
+                    if (candidate >= start) {
+                        const iso = toISODate(candidate);
+                        if (!generatedSet.has(iso)) {
+                            dueDates.push(iso);
+                        }
+                    }
+                    year++;
+                }
+            }
+
+            return dueDates;
+        }
+
+        function inspectAllDueRecurring() {
+            const todayObj = parseISODate(getTodayISO());
+            let totalDueCount = 0;
+            let totalDueAmount = 0;
+
+            db.recurringRules.forEach(rule => {
+                const cycles = getDueCyclesForRule(rule, todayObj);
+                totalDueCount += cycles.length;
+                totalDueAmount += cycles.length * Number(rule.amount || 0);
+            });
+
+            return { totalDueCount, totalDueAmount };
+        }
+
+        function generateDueRecurringEntries() {
+            const todayObj = parseISODate(getTodayISO());
+            let createdCount = 0;
+            let createdSum = 0;
+
+            db.recurringRules.forEach(rule => {
+                const dueCycles = getDueCyclesForRule(rule, todayObj);
+                if (dueCycles.length === 0) return;
+
+                if (!Array.isArray(rule.generatedCycles)) {
+                    rule.generatedCycles = [];
+                }
+
+                dueCycles.forEach(cycleDate => {
+                    // Double-check against existing ledger rows for idempotency
+                    const alreadyExists = db.transactions.some(
+                        tx => tx.recurringRuleId === rule.id && tx.recurringCycleDate === cycleDate
+                    );
+
+                    if (!alreadyExists) {
+                        db.transactions.unshift({
+                            id: `tx_rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                            date: cycleDate,
+                            type: 'expense',
+                            category: rule.category,
+                            description: `${rule.name} [Recurring]`,
+                            amount: Number(rule.amount),
+                            partner: rule.partner || uiState.activePartner,
+                            paymentMethod: 'DuitNow / Bank Transfer',
+                            notes: `Generated from ${rule.frequency.toLowerCase()} rule (${cycleDate})`,
+                            recurringRuleId: rule.id,
+                            recurringCycleDate: cycleDate
+                        });
+                        createdCount++;
+                        createdSum += Number(rule.amount);
+                    }
+
+                    if (!rule.generatedCycles.includes(cycleDate)) {
+                        rule.generatedCycles.push(cycleDate);
+                    }
+                });
+            });
+
+            if (createdCount === 0) {
+                showToast('No due recurring expenses pending up to today');
+                return;
+            }
+
+            saveLocalCache(true);
+            renderAll();
+            updateGitHubStatusUI();
+            showToast(`Generated ${createdCount} recurring ${createdCount === 1 ? 'entry' : 'entries'} (${formatRM(createdSum)})`);
+        }
+
+        // =====================================================================
+        // 7. FILTERING & COMPUTATION ENGINE
+        // =====================================================================
+        function getPeriodFilteredTransactions() {
+            if (uiState.selectedMonth === 'ALL') return db.transactions;
+            return db.transactions.filter(t => t.date && t.date.startsWith(uiState.selectedMonth));
+        }
+
+        function getLedgerFilteredTransactions() {
+            return getPeriodFilteredTransactions()
+                .filter(tx => {
+                    if (uiState.ledgerType !== 'ALL' && tx.type !== uiState.ledgerType) return false;
+                    if (uiState.ledgerCategory !== 'ALL' && tx.category !== uiState.ledgerCategory) return false;
+                    if (uiState.ledgerPartner !== 'ALL' && tx.partner !== uiState.ledgerPartner) return false;
+
+                    if (uiState.ledgerSearch.trim() !== '') {
+                        const q = uiState.ledgerSearch.toLowerCase().trim();
+                        const haystack = `${tx.description} ${tx.notes} ${tx.category} ${tx.partner} ${tx.paymentMethod} ${tx.amount}`.toLowerCase();
+                        if (!haystack.includes(q)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => b.date.localeCompare(a.date));
+        }
+
+        // =====================================================================
+        // 8. RENDERING: DROPDOWNS, KPIs, CHARTS, LEDGER, RECURRING & ADMIN
+        // =====================================================================
+        function syncAllDropdowns() {
+            // 1. Active Partner & Partner Filters
+            const activePartnerSel = document.getElementById('active-partner-select');
+            const txPartnerSel = document.getElementById('tx-partner');
+            const recPartnerSel = document.getElementById('rec-partner');
+            const ledgerPartnerFilter = document.getElementById('ledger-partner-filter');
+
+            const prevTxPartner = txPartnerSel.value;
+            const prevRecPartner = recPartnerSel.value;
+            const prevFilterPartner = ledgerPartnerFilter.value;
+
+            activePartnerSel.innerHTML = db.partners.map(p =>
+                `<option value="${escapeHTML(p)}" ${p === uiState.activePartner ? 'selected' : ''}>${escapeHTML(p)}</option>`
+            ).join('');
+
+            const partnerOptions = db.partners.map(p =>
+                `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`
+            ).join('');
+
+            txPartnerSel.innerHTML = partnerOptions;
+            txPartnerSel.value = db.partners.includes(prevTxPartner) ? prevTxPartner : uiState.activePartner;
+
+            recPartnerSel.innerHTML = partnerOptions;
+            recPartnerSel.value = db.partners.includes(prevRecPartner) ? prevRecPartner : uiState.activePartner;
+
+            ledgerPartnerFilter.innerHTML = `<option value="ALL">All Partners</option>` + partnerOptions;
+            ledgerPartnerFilter.value = (prevFilterPartner === 'ALL' || db.partners.includes(prevFilterPartner)) ? prevFilterPartner : 'ALL';
+
+            // 2. Transaction Form Category based on selected Type
+            const selectedType = document.querySelector('input[name="tx-type"]:checked')?.value || 'income';
+            const txCatSel = document.getElementById('tx-category');
+            const prevTxCat = txCatSel.value;
+            const typeCats = db.categories[selectedType] || [];
+            txCatSel.innerHTML = typeCats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+            if (typeCats.includes(prevTxCat)) txCatSel.value = prevTxCat;
+
+            // 3. Recurring Rule Expense Categories
+            const recCatSel = document.getElementById('rec-category');
+            const prevRecCat = recCatSel.value;
+            const expCats = db.categories.expense || [];
+            recCatSel.innerHTML = expCats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+            if (expCats.includes(prevRecCat)) recCatSel.value = prevRecCat;
+
+            // 4. Ledger Category Filter (All Income + Expense categories)
+            const ledgerCatFilter = document.getElementById('ledger-category-filter');
+            const prevFilterCat = ledgerCatFilter.value;
+            const allCats = [...new Set([...db.categories.income, ...db.categories.expense])];
+            ledgerCatFilter.innerHTML = `<option value="ALL">All Categories</option>` +
+                allCats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+            ledgerCatFilter.value = (prevFilterCat === 'ALL' || allCats.includes(prevFilterCat)) ? prevFilterCat : 'ALL';
+
+            // 5. Global Month Filter
+            const monthSel = document.getElementById('global-month-filter');
+            const months = new Set();
+            db.transactions.forEach(t => {
+                if (t.date && t.date.length >= 7) months.add(t.date.slice(0, 7));
+            });
+            const sortedMonths = Array.from(months).sort((a, b) => b.localeCompare(a));
+            monthSel.innerHTML = `<option value="ALL">All Time</option>` +
+                sortedMonths.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join('');
+            if (uiState.selectedMonth !== 'ALL' && !months.has(uiState.selectedMonth)) {
+                uiState.selectedMonth = 'ALL';
+            }
+            monthSel.value = uiState.selectedMonth;
+        }
+
+        function renderDueRecurringBanner() {
+            const banner = document.getElementById('due-recurring-banner');
+            const title = document.getElementById('due-recurring-title');
+            const desc = document.getElementById('due-recurring-desc');
+            const { totalDueCount, totalDueAmount } = inspectAllDueRecurring();
+
+            if (totalDueCount > 0) {
+                banner.classList.remove('hidden');
+                title.textContent = `${totalDueCount} recurring ${totalDueCount === 1 ? 'expense cycle' : 'expense cycles'} due up to today`;
+                desc.textContent = `Estimated total: ${formatRM(totalDueAmount)}. Click to log them into your ledger without duplicates.`;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function renderKPIs(periodTxs) {
+            let income = 0;
+            let incomeCount = 0;
+            let expenses = 0;
+            let expenseCount = 0;
+
+            periodTxs.forEach(tx => {
+                if (tx.type === 'income') {
+                    income += Number(tx.amount);
+                    incomeCount++;
+                } else {
+                    expenses += Number(tx.amount);
+                    expenseCount++;
+                }
+            });
+
+            const netProfit = income - expenses;
+            const marginPct = income > 0 ? ((netProfit / income) * 100).toFixed(1) : '0.0';
+
+            document.getElementById('kpi-income').textContent = formatRM(income);
+            document.getElementById('kpi-income-sub').textContent = `${incomeCount} inflow ${incomeCount === 1 ? 'entry' : 'entries'}`;
+
+            document.getElementById('kpi-expenses').textContent = formatRM(expenses);
+            document.getElementById('kpi-expenses-sub').textContent = `${expenseCount} outflow ${expenseCount === 1 ? 'entry' : 'entries'}`;
+
+            const profitEl = document.getElementById('kpi-profit');
+            const profitIcon = document.getElementById('kpi-profit-icon');
+            profitEl.textContent = formatRM(netProfit);
+
+            if (netProfit > 0) {
+                profitEl.className = 'text-2xl font-semibold text-[#1B4332] font-mono tracking-tight';
+                profitIcon.className = 'w-8 h-8 rounded-xl bg-emerald-50 text-[#2D6A4F] flex items-center justify-center';
+            } else if (netProfit < 0) {
+                profitEl.className = 'text-2xl font-semibold text-[#B45309] font-mono tracking-tight';
+                profitIcon.className = 'w-8 h-8 rounded-xl bg-amber-50 text-[#B45309] flex items-center justify-center';
+            } else {
+                profitEl.className = 'text-2xl font-semibold text-stone-900 font-mono tracking-tight';
+                profitIcon.className = 'w-8 h-8 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center';
+            }
+
+            const marginEl = document.getElementById('kpi-margin');
+            marginEl.textContent = `${marginPct}%`;
+            marginEl.className = `text-2xl font-semibold font-mono tracking-tight ${Number(marginPct) >= 0 ? 'text-stone-900' : 'text-[#B45309]'}`;
+
+            const periodLabel = uiState.selectedMonth === 'ALL'
+                ? 'Showing all recorded periods'
+                : `Filtered to ${formatMonthLabel(uiState.selectedMonth)}`;
+            document.getElementById('charts-period-label').textContent = periodLabel;
+            document.getElementById('kpi-margin-sub').textContent = periodLabel;
+        }
+
+        function renderDoughnutChart(chartKey, canvasId, emptyId, txs, type) {
+            const canvas = document.getElementById(canvasId);
+            const emptyEl = document.getElementById(emptyId);
+
+            if (charts[chartKey]) {
+                charts[chartKey].destroy();
+                charts[chartKey] = null;
+            }
+
+            const items = txs.filter(t => t.type === type && Number(t.amount) > 0);
+            if (items.length === 0) {
+                canvas.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
+
+            const map = {};
+            let total = 0;
+            items.forEach(t => {
+                map[t.category] = (map[t.category] || 0) + Number(t.amount);
+                total += Number(t.amount);
+            });
+
+            const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+            const labels = sorted.map(e => e[0]);
+            const values = sorted.map(e => e[1]);
+
+            charts[chartKey] = new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: PALETTE.slice(0, labels.length),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 10,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                font: { family: 'Inter', size: 11 },
+                                color: '#334155'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : '0.0';
+                                    return ` ${ctx.label}: ${formatRM(ctx.raw)} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMonthlyCashflowChart(periodTxs) {
+            const canvas = document.getElementById('chart-monthly-cashflow');
+            const emptyEl = document.getElementById('empty-monthly-cashflow');
+
+            if (charts.monthlyCashflow) {
+                charts.monthlyCashflow.destroy();
+                charts.monthlyCashflow = null;
+            }
+
+            if (periodTxs.length === 0) {
+                canvas.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
+
+            const monthMap = {};
+            periodTxs.forEach(t => {
+                const ym = (t.date || '').slice(0, 7) || 'Unknown';
+                if (!monthMap[ym]) monthMap[ym] = { income: 0, expense: 0 };
+                if (t.type === 'income') monthMap[ym].income += Number(t.amount);
+                else monthMap[ym].expense += Number(t.amount);
+            });
+
+            const sortedMonths = Object.keys(monthMap).sort((a, b) => a.localeCompare(b));
+            const labels = sortedMonths.map(formatMonthLabel);
+            const incomeSeries = sortedMonths.map(m => monthMap[m].income);
+            const expenseSeries = sortedMonths.map(m => monthMap[m].expense);
+
+            charts.monthlyCashflow = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Income',
+                            data: incomeSeries,
+                            backgroundColor: '#2D6A4F',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Expenses',
+                            data: expenseSeries,
+                            backgroundColor: '#B45309',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                boxWidth: 10,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                font: { family: 'Inter', size: 11 },
+                                color: '#334155'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${formatRM(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 10 }, color: '#475569' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            border: { display: false },
+                            ticks: {
+                                font: { family: 'JetBrains Mono', size: 10 },
+                                color: '#64748b',
+                                callback: (v) => 'RM ' + Number(v).toLocaleString('en-MY')
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderCharts(periodTxs) {
+            renderDoughnutChart('expenseCat', 'chart-expense-cat', 'empty-expense-cat', periodTxs, 'expense');
+            renderDoughnutChart('incomeCat', 'chart-income-cat', 'empty-income-cat', periodTxs, 'income');
+            renderMonthlyCashflowChart(periodTxs);
+        }
+
+        function renderLedger() {
+            const tbody = document.getElementById('ledger-tbody');
+            const emptyEl = document.getElementById('ledger-empty');
+            const countBadge = document.getElementById('ledger-count');
+            const clearSampleBtn = document.getElementById('clear-sample-btn');
+
+            const hasSamples = db.transactions.some(t => t.isSample || String(t.notes || '').startsWith('Sample'));
+            if (hasSamples) {
+                clearSampleBtn.classList.remove('hidden');
+            } else {
+                clearSampleBtn.classList.add('hidden');
+            }
+
+            const rows = getLedgerFilteredTransactions();
+            countBadge.textContent = rows.length;
+
+            if (rows.length === 0) {
+                tbody.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+
+            tbody.innerHTML = rows.map(tx => {
+                const isInc = tx.type === 'income';
+                const amtColor = isInc ? 'text-[#1B4332]' : 'text-[#B45309]';
+                const prefix = isInc ? '+' : '-';
+                const catBadge = isInc
+                    ? 'bg-emerald-50 text-[#1B4332] border-emerald-200/70'
+                    : 'bg-amber-50/70 text-[#B45309] border-amber-200/70';
+                const sampleBadge = (tx.isSample || String(tx.notes || '').startsWith('Sample'))
+                    ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-stone-100 text-stone-500 border border-stone-200">Sample</span>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-stone-50/80 transition-colors">
+                        <td class="py-3 px-4 whitespace-nowrap font-mono text-xs text-stone-500">${formatDateShort(tx.date)}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-medium text-stone-800">${escapeHTML(tx.description)}${sampleBadge}</div>
+                            ${tx.notes ? `<div class="text-[11px] text-stone-400 mt-0.5">${escapeHTML(tx.notes)}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium border ${catBadge}">
+                                ${escapeHTML(tx.category)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <div class="text-xs font-medium text-stone-700">${escapeHTML(tx.partner)}</div>
+                            <div class="text-[11px] text-stone-400">${escapeHTML(tx.paymentMethod)}</div>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap text-right font-mono font-semibold ${amtColor}">
+                            ${prefix}${formatRM(tx.amount)}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-right">
+                            <div class="inline-flex items-center justify-end gap-1">
+                                <button type="button" onclick="editTransaction('${tx.id}')" title="Edit" class="p-1.5 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="deleteTransaction('${tx.id}')" title="Delete" class="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons({ nodes: [tbody] });
+        }
+
+        function renderRecurringTable() {
+            const tbody = document.getElementById('recurring-tbody');
+            const emptyEl = document.getElementById('recurring-empty');
+            const badge = document.getElementById('recurring-count-badge');
+
+            badge.textContent = `${db.recurringRules.length} ${db.recurringRules.length === 1 ? 'rule' : 'rules'}`;
+
+            if (db.recurringRules.length === 0) {
+                tbody.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            const todayObj = parseISODate(getTodayISO());
+
+            tbody.innerHTML = db.recurringRules.map(rule => {
+                const dueCount = getDueCyclesForRule(rule, todayObj).length;
+                const schedText = rule.frequency === 'Weekly'
+                    ? `Every ${rule.dayOrInterval}d (from ${formatDateShort(rule.startDate)})`
+                    : rule.frequency === 'Monthly'
+                        ? `Monthly day ${rule.dayOrInterval} (from ${formatDateShort(rule.startDate)})`
+                        : `Yearly (from ${formatDateShort(rule.startDate)})`;
+
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 px-3">
+                            <div class="font-medium text-slate-800">${escapeHTML(rule.name)}</div>
+                            <div class="text-[11px] text-slate-400">${escapeHTML(rule.category)}${dueCount > 0 ? ` · <span class="text-amber-600 font-medium">${dueCount} due</span>` : ''}</div>
+                        </td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHTML(schedText)}</td>
+                        <td class="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">${escapeHTML(rule.partner)}</td>
+                        <td class="py-3 px-3 text-right font-mono font-medium text-slate-900 whitespace-nowrap">${formatRM(rule.amount)}</td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <button type="button" onclick="toggleRecurringActive('${rule.id}')" class="px-2 py-0.5 rounded-full text-[11px] font-medium cursor-pointer ${rule.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70' : 'bg-slate-100 text-slate-500'}">
+                                ${rule.active ? 'Active' : 'Paused'}
+                            </button>
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="editRecurringRule('${rule.id}')" title="Edit Rule" class="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="deleteRecurringRule('${rule.id}')" title="Delete Rule" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons({ nodes: [tbody] });
+        }
+
+        function renderCategoriesAndPartners() {
+            const incList = document.getElementById('income-cat-list');
+            const expList = document.getElementById('expense-cat-list');
+            document.getElementById('income-cat-count').textContent = db.categories.income.length;
+            document.getElementById('expense-cat-count').textContent = db.categories.expense.length;
+
+            const buildCatItems = (type) => {
+                return db.categories[type].map((cat, idx) => {
+                    const usageCount = db.transactions.filter(t => t.type === type && t.category === cat).length;
+                    return `
+                        <li class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200/70 text-xs sm:text-sm">
+                            <div class="min-w-0">
+                                <span class="font-medium text-slate-800 truncate block">${escapeHTML(cat)}</span>
+                                <span class="text-[11px] text-slate-400">${usageCount} ${usageCount === 1 ? 'entry' : 'entries'}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="renameCategory('${type}', ${idx})" title="Rename" class="p-1 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="removeCategory('${type}', ${idx})" title="Remove" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </li>
+                    `;
+                }).join('');
+            };
+
+            incList.innerHTML = buildCatItems('income');
+            expList.innerHTML = buildCatItems('expense');
+
+            const partnersList = document.getElementById('partners-list');
+            partnersList.innerHTML = db.partners.map((partner, idx) => {
+                const txCount = db.transactions.filter(t => t.partner === partner).length;
+                const netByPartner = db.transactions
+                    .filter(t => t.partner === partner)
+                    .reduce((acc, t) => acc + (t.type === 'income' ? Number(t.amount) : -Number(t.amount)), 0);
+
+                return `
+                    <li class="flex items-center justify-between gap-2 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/70">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium text-slate-800 truncate">${escapeHTML(partner)}</div>
+                            <div class="text-[11px] text-slate-500 font-mono">${txCount} entries · Net: ${formatRM(netByPartner)}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="renamePartner(${idx})" title="Rename Partner" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            ${db.partners.length > 1 ? `
+                                <button type="button" onclick="removePartner(${idx})" title="Remove Partner" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </li>
+                `;
+            }).join('');
+
+            lucide.createIcons({ nodes: [incList, expList, partnersList] });
+        }
+
+        function renderAll() {
+            syncAllDropdowns();
+            renderDueRecurringBanner();
+            const periodTxs = getPeriodFilteredTransactions();
+            renderKPIs(periodTxs);
+            renderCharts(periodTxs);
+            renderLedger();
+            renderRecurringTable();
+            renderCategoriesAndPartners();
+            updateGitHubStatusUI();
+        }
+
+        // =====================================================================
+        // 9. CRUD ACTIONS: TRANSACTIONS, RECURRING, CATEGORIES & PARTNERS
+        // =====================================================================
+        function resetTransactionForm() {
+            document.getElementById('transaction-form').reset();
+            document.getElementById('tx-edit-id').value = '';
+            document.getElementById('tx-date').value = getTodayISO();
+            const incRadio = document.querySelector('input[name="tx-type"][value="income"]');
+            if (incRadio) incRadio.checked = true;
+            uiState.editingTxId = null;
+            document.getElementById('tx-form-title').textContent = 'New Transaction';
+            document.getElementById('tx-submit-text').textContent = 'Save Entry';
+            document.getElementById('cancel-tx-edit-btn').classList.add('hidden');
+            syncAllDropdowns();
+            document.getElementById('tx-partner').value = uiState.activePartner;
+        }
+
+        function editTransaction(id) {
+            const tx = db.transactions.find(t => t.id === id);
+            if (!tx) return;
+
+            uiState.editingTxId = id;
+            document.getElementById('tx-edit-id').value = tx.id;
+            const radio = document.querySelector(`input[name="tx-type"][value="${tx.type}"]`);
+            if (radio) radio.checked = true;
+
+            syncAllDropdowns();
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-amount').value = Number(tx.amount).toFixed(2);
+            document.getElementById('tx-category').value = tx.category;
+            document.getElementById('tx-description').value = tx.description;
+            document.getElementById('tx-partner').value = tx.partner;
+            document.getElementById('tx-payment').value = tx.paymentMethod || 'DuitNow / Bank Transfer';
+            document.getElementById('tx-notes').value = tx.notes || '';
+
+            document.getElementById('tx-form-title').textContent = 'Edit Transaction';
+            document.getElementById('tx-submit-text').textContent = 'Update Entry';
+            document.getElementById('cancel-tx-edit-btn').classList.remove('hidden');
+            document.getElementById('transaction-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        async function deleteTransaction(id) {
+            const ok = await confirmDialog('Delete Transaction?', 'Remove this entry from your ledger? You can still pull an older snapshot from GitHub if needed.', 'Delete');
+            if (!ok) return;
+
+            db.transactions = db.transactions.filter(t => t.id !== id);
+            if (uiState.editingTxId === id) resetTransactionForm();
+            saveLocalCache(true);
+            renderAll();
+            showToast('Transaction deleted');
+        }
+
+        function resetRecurringForm() {
+            document.getElementById('recurring-form').reset();
+            document.getElementById('rec-edit-id').value = '';
+            document.getElementById('rec-start-date').value = getTodayISO();
+            document.getElementById('rec-day-interval').value = '1';
+            document.getElementById('rec-active').checked = true;
+            uiState.editingRecId = null;
+            document.getElementById('rec-form-title').textContent = 'Add Recurring Expense Rule';
+            document.getElementById('rec-submit-btn').textContent = 'Save Recurring Rule';
+            document.getElementById('cancel-rec-edit-btn').classList.add('hidden');
+            updateRecurringFreqHint();
+            syncAllDropdowns();
+        }
+
+        function updateRecurringFreqHint() {
+            const freq = document.getElementById('rec-frequency').value;
+            const label = document.getElementById('rec-day-label');
+            const input = document.getElementById('rec-day-interval');
+
+            if (freq === 'Monthly') {
+                label.textContent = 'Day (1–28)';
+                input.min = 1;
+                input.max = 28;
+                if (Number(input.value) > 28) input.value = 28;
+            } else if (freq === 'Weekly') {
+                label.textContent = 'Every X Days';
+                input.min = 1;
+                input.max = 31;
+                if (Number(input.value) === 1) input.value = 7;
+            } else {
+                label.textContent = 'Day (1–28)';
+                input.min = 1;
+                input.max = 28;
+                if (Number(input.value) > 28) input.value = 28;
+            }
+        }
+
+        function editRecurringRule(id) {
+            const rule = db.recurringRules.find(r => r.id === id);
+            if (!rule) return;
+
+            uiState.editingRecId = id;
+            document.getElementById('rec-edit-id').value = rule.id;
+            document.getElementById('rec-name').value = rule.name;
+            document.getElementById('rec-amount').value = Number(rule.amount).toFixed(2);
+            document.getElementById('rec-category').value = rule.category;
+            document.getElementById('rec-frequency').value = rule.frequency;
+            updateRecurringFreqHint();
+            document.getElementById('rec-start-date').value = rule.startDate;
+            document.getElementById('rec-day-interval').value = rule.dayOrInterval;
+            document.getElementById('rec-partner').value = rule.partner;
+            document.getElementById('rec-active').checked = Boolean(rule.active);
+
+            document.getElementById('rec-form-title').textContent = 'Edit Recurring Rule';
+            document.getElementById('rec-submit-btn').textContent = 'Update Rule';
+            document.getElementById('cancel-rec-edit-btn').classList.remove('hidden');
+        }
+
+        function toggleRecurringActive(id) {
+            const rule = db.recurringRules.find(r => r.id === id);
+            if (!rule) return;
+            rule.active = !rule.active;
+            saveLocalCache(true);
+            renderDueRecurringBanner();
+            renderRecurringTable();
+            updateGitHubStatusUI();
+            showToast(`Rule "${rule.name}" ${rule.active ? 'activated' : 'paused'}`);
+        }
+
+        async function deleteRecurringRule(id) {
+            const ok = await confirmDialog('Delete Recurring Rule?', 'Existing already-generated transactions in your ledger will stay intact.', 'Delete Rule');
+            if (!ok) return;
+            db.recurringRules = db.recurringRules.filter(r => r.id !== id);
+            if (uiState.editingRecId === id) resetRecurringForm();
+            saveLocalCache(true);
+            renderAll();
+            showToast('Recurring rule deleted');
+        }
+
+        async function renameCategory(type, index) {
+            const currentName = db.categories[type][index];
+            const nextName = window.prompt(`Rename ${type} category:`, currentName);
+            if (!nextName) return;
+            const trimmed = nextName.trim();
+            if (!trimmed || trimmed === currentName) return;
+
+            if (db.categories[type].includes(trimmed)) {
+                showToast('Category name already exists', 'warn');
+                return;
+            }
+
+            db.categories[type][index] = trimmed;
+            db.transactions.forEach(t => {
+                if (t.type === type && t.category === currentName) t.category = trimmed;
+            });
+            if (type === 'expense') {
+                db.recurringRules.forEach(r => {
+                    if (r.category === currentName) r.category = trimmed;
+                });
+            }
+
+            saveLocalCache(true);
+            renderAll();
+            showToast(`Renamed category to "${trimmed}"`);
+        }
+
+        async function removeCategory(type, index) {
+            const catName = db.categories[type][index];
+            const usedInTx = db.transactions.some(t => t.type === type && t.category === catName);
+            const usedInRec = type === 'expense' && db.recurringRules.some(r => r.category === catName);
+
+            if (usedInTx || usedInRec) {
+                showToast(`"${catName}" is used by existing records. Rename it instead or remove those records first.`, 'warn');
+                return;
+            }
+
+            const ok = await confirmDialog('Remove Category?', `Remove "${catName}" from ${type} categories?`, 'Remove');
+            if (!ok) return;
+
+            db.categories[type].splice(index, 1);
+            saveLocalCache(true);
+            renderAll();
+            showToast(`Removed category "${catName}"`);
+        }
+
+        async function renamePartner(index) {
+            const oldName = db.partners[index];
+            const nextName = window.prompt('Rename partner:', oldName);
+            if (!nextName) return;
+            const trimmed = nextName.trim();
+            if (!trimmed || trimmed === oldName) return;
+
+            if (db.partners.includes(trimmed)) {
+                showToast('Partner name already exists', 'warn');
+                return;
+            }
+
+            db.partners[index] = trimmed;
+            if (uiState.activePartner === oldName) uiState.activePartner = trimmed;
+            if (uiState.ledgerPartner === oldName) uiState.ledgerPartner = trimmed;
+            if (db.updatedBy === oldName) db.updatedBy = trimmed;
+
+            db.transactions.forEach(t => {
+                if (t.partner === oldName) t.partner = trimmed;
+            });
+            db.recurringRules.forEach(r => {
+                if (r.partner === oldName) r.partner = trimmed;
+            });
+
+            saveLocalCache(true);
+            renderAll();
+            showToast(`Partner renamed to "${trimmed}"`);
+        }
+
+        async function removePartner(index) {
+            if (db.partners.length <= 1) {
+                showToast('At least one partner must remain', 'warn');
+                return;
+            }
+            const name = db.partners[index];
+            const fallback = db.partners.find((_, i) => i !== index) || 'SC';
+
+            const ok = await confirmDialog(
+                'Remove Partner?',
+                `Remove "${name}"? Existing entries tagged to "${name}" will be reassigned to "${fallback}".`,
+                'Remove'
+            );
+            if (!ok) return;
+
+            db.partners.splice(index, 1);
+            db.transactions.forEach(t => {
+                if (t.partner === name) t.partner = fallback;
+            });
+            db.recurringRules.forEach(r => {
+                if (r.partner === name) r.partner = fallback;
+            });
+            if (uiState.activePartner === name) uiState.activePartner = fallback;
+
+            saveLocalCache(true);
+            renderAll();
+            showToast(`Removed partner "${name}"`);
+        }
+
+        async function loadConsignmentCategoriesPreset() {
+            const ok = await confirmDialog(
+                'Load Secondhand Consignment Categories?',
+                'This will add all 8 Income categories and 13 Expense categories tailored for a secondhand consignment platform.\n\nAny custom categories you already added and all existing transactions will be kept safely.',
+                'Load Categories'
+            );
+            if (!ok) return;
+
+            const beforeInc = db.categories.income.length;
+            const beforeExp = db.categories.expense.length;
+
+            db.categories.income = [...new Set([...DEFAULT_CATEGORIES.income, ...db.categories.income])];
+            db.categories.expense = [...new Set([...DEFAULT_CATEGORIES.expense, ...db.categories.expense])];
+
+            const addedCount = (db.categories.income.length - beforeInc) + (db.categories.expense.length - beforeExp);
+            saveLocalCache(true);
+            renderAll();
+
+            if (addedCount > 0) {
+                showToast(`Merged ${addedCount} consignment categories into your tracker`);
+            } else {
+                showToast('All secondhand consignment categories are already loaded');
+            }
+        }
+
+        async function clearSampleTransactions() {
+            const sampleCount = db.transactions.filter(t => t.isSample || String(t.notes || '').startsWith('Sample')).length;
+            if (sampleCount === 0) {
+                showToast('No sample transactions found');
+                return;
+            }
+
+            const ok = await confirmDialog(
+                'Clear Sample Data?',
+                `Remove ${sampleCount} sample consignment ${sampleCount === 1 ? 'entry' : 'entries'} from your ledger? Any real entries you added will remain untouched.`,
+                'Clear Samples'
+            );
+            if (!ok) return;
+
+            db.transactions = db.transactions.filter(t => !(t.isSample || String(t.notes || '').startsWith('Sample')));
+            saveLocalCache(true);
+            renderAll();
+            showToast(`Cleared ${sampleCount} sample entries`);
+        }
+
+        // =====================================================================
+        // 10. CSV & JSON EXPORT / IMPORT
+        // =====================================================================
+        function exportFilteredCSV() {
+            const rows = getLedgerFilteredTransactions();
+            if (rows.length === 0) {
+                showToast('No ledger rows to export', 'warn');
+                return;
+            }
+
+            const headers = ['Date', 'Type', 'Category', 'Description', 'Amount (RM)', 'Signed Amount (RM)', 'Partner', 'Payment Method', 'Notes'];
+            const csvLines = rows.map(t => {
+                const signed = t.type === 'income' ? Number(t.amount).toFixed(2) : (-Number(t.amount)).toFixed(2);
+                const quote = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                return [
+                    t.date,
+                    t.type.toUpperCase(),
+                    quote(t.category),
+                    quote(t.description),
+                    Number(t.amount).toFixed(2),
+                    signed,
+                    quote(t.partner),
+                    quote(t.paymentMethod),
+                    quote(t.notes)
+                ].join(',');
+            });
+
+            const blob = new Blob(['\uFEFF' + [headers.join(','), ...csvLines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `RELOVED_$$$_${uiState.selectedMonth}_${getTodayISO()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${rows.length} entries to CSV`);
+        }
+
+        function exportJSONSnapshot() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ledger-db-backup-${getTodayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded JSON database snapshot');
+        }
+
+        function handleImportJSON(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const normalized = normalizeDatabase(parsed);
+                    const ok = await confirmDialog(
+                        'Import JSON Database?',
+                        `This will replace your current local cache with ${normalized.transactions.length} transactions and ${normalized.recurringRules.length} recurring rules.`,
+                        'Import DB'
+                    );
+                    if (!ok) return;
+                    db = normalized;
+                    saveLocalCache(true);
+                    renderAll();
+                    showToast('JSON database imported successfully');
+                } catch (err) {
+                    showToast('Invalid JSON backup file', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =====================================================================
+        // 11. DRAWER & EVENT WIRING
+        // =====================================================================
+        function openGitHubDrawer() {
+            document.getElementById('github-drawer-backdrop').classList.remove('hidden');
+            document.getElementById('github-drawer').classList.remove('translate-x-full');
+        }
+
+        function closeGitHubDrawer() {
+            document.getElementById('github-drawer-backdrop').classList.add('hidden');
+            document.getElementById('github-drawer').classList.add('translate-x-full');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalCache();
+            loadGitHubConfig();
+            document.getElementById('tx-date').value = getTodayISO();
+            document.getElementById('rec-start-date').value = getTodayISO();
+            updateRecurringFreqHint();
+
+            // Active Partner switcher
+            document.getElementById('active-partner-select').addEventListener('change', (e) => {
+                uiState.activePartner = e.target.value;
+                document.getElementById('tx-partner').value = uiState.activePartner;
+                updateGitHubStatusUI();
+                showToast(`Switched active partner to ${uiState.activePartner}`);
+            });
+
+            // Transaction Type radio change updates categories
+            document.querySelectorAll('input[name="tx-type"]').forEach(radio => {
+                radio.addEventListener('change', () => syncAllDropdowns());
+            });
+
+            // Transaction Form Submit
+            document.getElementById('transaction-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const type = document.querySelector('input[name="tx-type"]:checked').value;
+                const date = document.getElementById('tx-date').value;
+                const amount = parseFloat(document.getElementById('tx-amount').value);
+                const category = document.getElementById('tx-category').value;
+                const description = document.getElementById('tx-description').value.trim();
+                const partner = document.getElementById('tx-partner').value;
+                const paymentMethod = document.getElementById('tx-payment').value;
+                const notes = document.getElementById('tx-notes').value.trim();
+
+                if (!date || isNaN(amount) || amount <= 0 || !description) {
+                    showToast('Please enter valid date, amount, and description', 'error');
+                    return;
+                }
+
+                if (uiState.editingTxId) {
+                    const idx = db.transactions.findIndex(t => t.id === uiState.editingTxId);
+                    if (idx !== -1) {
+                        db.transactions[idx] = {
+                            ...db.transactions[idx],
+                            type, date, amount, category, description, partner, paymentMethod, notes,
+                            isSample: false
+                        };
+                        showToast('Transaction updated');
+                    }
+                } else {
+                    db.transactions.unshift({
+                        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        date, type, category, description, amount, partner, paymentMethod, notes,
+                        isSample: false
+                    });
+                    showToast(`${type === 'income' ? 'Income' : 'Expense'} of ${formatRM(amount)} logged`);
+                }
+
+                saveLocalCache(true);
+                resetTransactionForm();
+                renderAll();
+            });
+
+            document.getElementById('cancel-tx-edit-btn').addEventListener('click', resetTransactionForm);
+
+            // Recurring Form Submit
+            document.getElementById('recurring-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('rec-name').value.trim();
+                const amount = parseFloat(document.getElementById('rec-amount').value);
+                const category = document.getElementById('rec-category').value;
+                const frequency = document.getElementById('rec-frequency').value;
+                const startDate = document.getElementById('rec-start-date').value;
+                const dayOrInterval = parseInt(document.getElementById('rec-day-interval').value, 10) || 1;
+                const partner = document.getElementById('rec-partner').value;
+                const active = document.getElementById('rec-active').checked;
+
+                if (!name || isNaN(amount) || amount <= 0 || !startDate) {
+                    showToast('Please complete all recurring rule fields', 'error');
+                    return;
+                }
+
+                if (uiState.editingRecId) {
+                    const idx = db.recurringRules.findIndex(r => r.id === uiState.editingRecId);
+                    if (idx !== -1) {
+                        db.recurringRules[idx] = {
+                            ...db.recurringRules[idx],
+                            name, amount, category, frequency, startDate, dayOrInterval, partner, active
+                        };
+                        showToast('Recurring rule updated');
+                    }
+                } else {
+                    db.recurringRules.push({
+                        id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        name, amount, category, frequency, startDate, dayOrInterval, partner, active,
+                        generatedCycles: []
+                    });
+                    showToast(`Added recurring rule "${name}"`);
+                }
+
+                saveLocalCache(true);
+                resetRecurringForm();
+                renderAll();
+            });
+
+            document.getElementById('rec-frequency').addEventListener('change', updateRecurringFreqHint);
+            document.getElementById('cancel-rec-edit-btn').addEventListener('click', resetRecurringForm);
+            document.getElementById('generate-due-btn').addEventListener('click', generateDueRecurringEntries);
+            document.getElementById('banner-generate-due-btn').addEventListener('click', generateDueRecurringEntries);
+
+            // Add Category Form
+            document.getElementById('add-category-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const type = document.getElementById('new-cat-type').value;
+                const name = document.getElementById('new-cat-name').value.trim();
+                if (!name) return;
+
+                if (db.categories[type].includes(name)) {
+                    showToast('Category already exists', 'warn');
+                    return;
+                }
+
+                db.categories[type].push(name);
+                document.getElementById('new-cat-name').value = '';
+                saveLocalCache(true);
+                renderAll();
+                showToast(`Added ${type} category "${name}"`);
+            });
+
+            document.getElementById('load-consignment-cats-btn').addEventListener('click', loadConsignmentCategoriesPreset);
+            document.getElementById('clear-sample-btn').addEventListener('click', clearSampleTransactions);
+
+            // Add Partner Form
+            document.getElementById('add-partner-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('new-partner-name').value.trim();
+                if (!name) return;
+
+                if (db.partners.includes(name)) {
+                    showToast('Partner already exists', 'warn');
+                    return;
+                }
+
+                db.partners.push(name);
+                uiState.activePartner = name;
+                document.getElementById('new-partner-name').value = '';
+                saveLocalCache(true);
+                renderAll();
+                showToast(`Added partner "${name}"`);
+            });
+
+            // Global Period Filter
+            document.getElementById('global-month-filter').addEventListener('change', (e) => {
+                uiState.selectedMonth = e.target.value;
+                const periodTxs = getPeriodFilteredTransactions();
+                renderKPIs(periodTxs);
+                renderCharts(periodTxs);
+                renderLedger();
+            });
+
+            // Ledger Filters
+            document.getElementById('ledger-search').addEventListener('input', (e) => {
+                uiState.ledgerSearch = e.target.value;
+                renderLedger();
+            });
+            document.getElementById('ledger-type-filter').addEventListener('change', (e) => {
+                uiState.ledgerType = e.target.value;
+                renderLedger();
+            });
+            document.getElementById('ledger-category-filter').addEventListener('change', (e) => {
+                uiState.ledgerCategory = e.target.value;
+                renderLedger();
+            });
+            document.getElementById('ledger-partner-filter').addEventListener('change', (e) => {
+                uiState.ledgerPartner = e.target.value;
+                renderLedger();
+            });
+            document.getElementById('clear-ledger-filters-btn').addEventListener('click', () => {
+                uiState.ledgerSearch = '';
+                uiState.ledgerType = 'ALL';
+                uiState.ledgerCategory = 'ALL';
+                uiState.ledgerPartner = 'ALL';
+                uiState.selectedMonth = 'ALL';
+                document.getElementById('ledger-search').value = '';
+                document.getElementById('ledger-type-filter').value = 'ALL';
+                document.getElementById('ledger-category-filter').value = 'ALL';
+                document.getElementById('ledger-partner-filter').value = 'ALL';
+                document.getElementById('global-month-filter').value = 'ALL';
+                renderAll();
+            });
+
+            // Drawer & GitHub Sync Actions
+            document.getElementById('open-github-drawer').addEventListener('click', openGitHubDrawer);
+            document.getElementById('open-github-drawer-footer').addEventListener('click', openGitHubDrawer);
+            document.getElementById('close-github-drawer').addEventListener('click', closeGitHubDrawer);
+            document.getElementById('github-drawer-backdrop').addEventListener('click', closeGitHubDrawer);
+
+            document.getElementById('toggle-token-visibility').addEventListener('click', () => {
+                const inp = document.getElementById('gh-token');
+                inp.type = inp.type === 'password' ? 'text' : 'password';
+            });
+
+            document.getElementById('save-gh-config-btn').addEventListener('click', () => saveGitHubConfigFromInputs(true));
+            document.getElementById('quick-pull-btn').addEventListener('click', () => pullFromGitHub(false));
+            document.getElementById('drawer-pull-btn').addEventListener('click', () => pullFromGitHub(false));
+            document.getElementById('quick-push-btn').addEventListener('click', pushToGitHub);
+            document.getElementById('drawer-push-btn').addEventListener('click', pushToGitHub);
+
+            // Export / Import / Sample Restore
+            document.getElementById('export-csv-btn').addEventListener('click', exportFilteredCSV);
+            document.getElementById('export-json-btn').addEventListener('click', exportJSONSnapshot);
+            document.getElementById('import-json-input').addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleImportJSON(e.target.files[0]);
+                    e.target.value = '';
+                }
+            });
+
+            document.getElementById('restore-demo-btn').addEventListener('click', async () => {
+                const ok = await confirmDialog('Load Sample Data?', 'Replace current local entries with sample Malaysian SME records?', 'Load Sample');
+                if (!ok) return;
+                db = cloneSampleDB();
+                saveLocalCache(true);
+                renderAll();
+                showToast('Sample data loaded');
+            });
+
+            // Optional custom logo image upload & local persistence
+            const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
+            if (savedLogo) {
+                const logoImg = document.getElementById('custom-logo-img');
+                const defaultSvg = document.getElementById('reloved-default-svg');
+                logoImg.src = savedLogo;
+                logoImg.classList.remove('hidden');
+                defaultSvg.classList.add('hidden');
+            }
+
+            document.getElementById('custom-logo-upload').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const dataUrl = ev.target.result;
+                    try {
+                        localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
+                    } catch (_) {
+                        // Ignore storage quota issues for large images
+                    }
+                    const logoImg = document.getElementById('custom-logo-img');
+                    const defaultSvg = document.getElementById('reloved-default-svg');
+                    logoImg.src = dataUrl;
+                    logoImg.classList.remove('hidden');
+                    defaultSvg.classList.add('hidden');
+                    showToast('RELOVED logo image updated');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            lucide.createIcons();
+            renderAll();
+
+            // Auto-pull latest data on load if configured
+            if (ghConfig.autoPull && isGitHubConfigured()) {
+                pullFromGitHub(true);
+            }
+        });
+    </script>
+</body>
+</html>
