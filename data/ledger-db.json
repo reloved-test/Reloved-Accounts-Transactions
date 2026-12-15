@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-15T08:21:52.402Z",
+  "updatedBy": "SC",
+  "partners": [
+    "SC",
+    "Justin"
+  ],
+  "categories": {
+    "income": [
+      "Sales Commission & Take Rate",
+      "Buyer Protection / Service Fees",
+      "Listing / Relisting / Featured Fees",
+      "Shipping & Handling Markups",
+      "Authentication & Inspection Fees",
+      "Storage / Overdue Consignment Fees",
+      "Cancellation / Penalty Fees",
+      "Other Platform Income"
+    ],
+    "expense": [
+      "Domain & Cloud Subscriptions",
+      "Software, SaaS & AI Tools",
+      "Payment Gateway & Payout Fees",
+      "Marketing & Advertising",
+      "Brand, Design & Content",
+      "Packaging & Shipping Supplies",
+      "Logistics, Courier & Return Shipping",
+      "Photography, Cleaning & Item Prep",
+      "Business Registration & Licensing",
+      "Legal, Policies & Accounting",
+      "Insurance",
+      "Refunds, Disputes & Chargebacks",
+      "Miscellaneous / Contingency"
+    ]
+  },
+  "recurringRules": [
+    {
+      "id": "rec_sample_1",
+      "name": "Domain, Vercel Hosting & Supabase Cloud",
+      "category": "Domain & Cloud Subscriptions",
+      "amount": 135,
+      "frequency": "Monthly",
+      "startDate": "2026-10-01",
+      "dayOrInterval": 1,
+      "partner": "SC",
+      "active": true,
+      "generatedCycles": [
+        "2026-10-01",
+        "2026-11-01",
+        "2026-12-01"
+      ]
+    },
+    {
+      "id": "rec_sample_2",
+      "name": "AI Listing & Photo Enhancement SaaS",
+      "category": "Software, SaaS & AI Tools",
+      "amount": 69,
+      "frequency": "Monthly",
+      "startDate": "2026-11-05",
+      "dayOrInterval": 5,
+      "partner": "Justin",
+      "active": true,
+      "generatedCycles": [
+        "2026-11-05",
+        "2026-12-05"
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx_s1",
+      "date": "2026-12-01",
+      "type": "income",
+      "category": "Sales Commission & Take Rate",
+      "description": "Batch #12 Consignment Commission Payouts (18% Take Rate)",
+      "amount": 2840,
+      "partner": "SC",
+      "paymentMethod": "Marketplace Balance",
+      "notes": "Sample · 24 preloved apparel & bag orders settled",
+      "isSample": true
+    },
+    {
+      "id": "tx_s2",
+      "date": "2026-12-01",
+      "type": "expense",
+      "category": "Domain & Cloud Subscriptions",
+      "description": "Domain, Vercel Hosting & Supabase Cloud [Recurring]",
+      "amount": 135,
+      "partner": "SC",
+      "paymentMethod": "Credit / Debit Card",
+      "notes": "Sample · Auto-generated cycle 2026-12-01",
+      "recurringRuleId": "rec_sample_1",
+      "recurringCycleDate": "2026-12-01",
+      "isSample": true
+    },
+    {
+      "id": "tx_s3",
+      "date": "2026-12-04",
+      "type": "income",
+      "category": "Buyer Protection / Service Fees",
+      "description": "Checkout Buyer Protection & Authenticity Check Fees",
+      "amount": 465.5,
+      "partner": "Justin",
+      "paymentMethod": "DuitNow / Bank Transfer",
+      "notes": "Sample · Week 49 buyer service fees",
+      "isSample": true
+    },
+    {
+      "id": "tx_s4",
+      "date": "2026-12-06",
+      "type": "expense",
+      "category": "Marketing & Advertising",
+      "description": "Instagram & TikTok Preloved Drop Boost Ads",
+      "amount": 450,
+      "partner": "Justin",
+      "paymentMethod": "Credit / Debit Card",
+      "notes": "Sample · Year-end wardrobe drop campaign",
+      "isSample": true
+    },
+    {
+      "id": "tx_s5",
+      "date": "2026-12-09",
+      "type": "expense",
+      "category": "Packaging & Shipping Supplies",
+      "description": "Eco Kraft Mailers, Tamper Seals & Thermal Labels",
+      "amount": 195,
+      "partner": "SC",
+      "paymentMethod": "E-Wallet",
+      "notes": "Sample · 200 biodegradable consignment mailers",
+      "isSample": true
+    },
+    {
+      "id": "tx_s6",
+      "date": "2026-11-15",
+      "type": "expense",
+      "category": "Business Registration & Licensing",
+      "description": "SSM Registration Renewal & Official CTC Extract",
+      "amount": 160,
+      "partner": "SC",
+      "paymentMethod": "DuitNow / Bank Transfer",
+      "notes": "Sample · Statutory business filing",
+      "isSample": true
+    },
+    {
+      "id": "tx_s7",
+      "date": "2026-11-22",
+      "type": "income",
+      "category": "Authentication & Inspection Fees",
+      "description": "Designer Bag & Sneaker Verification Fees (6 items)",
+      "amount": 540,
+      "partner": "Justin",
+      "paymentMethod": "DuitNow / Bank Transfer",
+      "notes": "Sample · RM90 per luxury authentication check",
+      "isSample": true
+    }
+  ]
+}
